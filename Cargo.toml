@@ -41,7 +41,7 @@ server = [
 argon2 = "0.5"
 axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"], optional = true }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
-hkdf = "0.12"
+hkdf = "0.13"
 quick-xml = "0.41"
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"], optional = true }
 rpassword = { version = "7", optional = true }
