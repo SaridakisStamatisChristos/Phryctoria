@@ -4,8 +4,8 @@
 //! Open5GS). This module writes their settings, issues SIMs, and decides when
 //! the cell may transmit. It keeps working with no link to the outside.
 
+use crate::random::rng;
 use base64::{engine::general_purpose::STANDARD, Engine};
-use rand_core::OsRng;
 use serde::{Deserialize, Serialize};
 use std::net::Ipv4Addr;
 use x25519_dalek::{PublicKey, StaticSecret};
@@ -207,7 +207,7 @@ cell_cfg:
 
 /// A new key pair for hiding SIM numbers: private PEM and public hex.
 pub fn new_hide_key() -> (String, String) {
-    let k = StaticSecret::random_from_rng(OsRng);
+    let k = StaticSecret::random_from_rng(&mut rng());
     // PKCS#8 for X25519 is a fixed header and the 32 key bytes.
     let mut der = vec![
         0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x6e, 4, 0x22, 4, 0x20,

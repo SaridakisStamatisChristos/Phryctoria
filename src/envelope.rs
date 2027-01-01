@@ -5,6 +5,7 @@
 //! nothing about reports filed elsewhere. Only 112 can sign a receipt, so no unit
 //! can claim a delivery that did not happen.
 
+use crate::random::{rng, Rng};
 use crate::{
     alert::CLOCK_SKEW,
     keys::{key_id, sign, KeyId, Keyring, Role, SignatureError},
@@ -18,7 +19,6 @@ use chacha20poly1305::{
 };
 use ed25519_dalek::{Signature, SigningKey};
 use hkdf::Hkdf;
-use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use x25519_dalek::{EphemeralSecret, PublicKey, StaticSecret};
 
@@ -76,7 +76,7 @@ pub struct Envelope {
 impl Envelope {
     pub fn seal(r: &Report, centre: &PublicKey) -> Self {
         let (tag, class) = (Tag::of(r.id), r.priority());
-        let once = EphemeralSecret::random_from_rng(OsRng);
+        let once = EphemeralSecret::random_from_rng(&mut rng());
         let public = PublicKey::from(&once);
         let mut bytes = [&tag.0[..], &[class as u8], public.as_bytes()].concat();
         let salt = [public.as_bytes(), &centre.as_bytes()[..]].concat();
@@ -142,7 +142,7 @@ impl Envelope {
 /// afresh, so retries travel the mesh again while copies of old ones do not.
 pub fn carry(e: &Envelope, unit: &SigningKey, now: Time) -> Vec<u8> {
     let mut nonce = [0u8; 4];
-    OsRng.fill_bytes(&mut nonce);
+    rng().fill_bytes(&mut nonce);
     let sent = u32::try_from(now).unwrap_or(u32::MAX).to_be_bytes();
     let mut b = [&key_id(&unit.verifying_key())[..], &sent, &nonce, e.bytes()].concat();
     b.extend(sign(unit, CARRY_DOMAIN, &b));
@@ -235,12 +235,12 @@ impl Receipt {
         .concat();
         if !note.is_empty() {
             let mut nonce = [0u8; 24];
-            OsRng.fill_bytes(&mut nonce);
+            rng().fill_bytes(&mut nonce);
             b.extend(nonce);
             let msg = clip(note, Self::MAX_NOTE).as_bytes();
             #[allow(clippy::expect_used)] // the message is far below the limit
             let sealed = note_cipher(id)
-                .encrypt(XNonce::from_slice(&nonce), Payload { msg, aad: &tag.0 })
+                .encrypt(&XNonce::from(nonce), Payload { msg, aad: &tag.0 })
                 .expect("encrypting a short message cannot fail");
             b.extend(sealed);
         }
@@ -273,10 +273,10 @@ impl Receipt {
         })
     }
     pub fn note(&self, id: ReportId) -> Option<String> {
-        let (nonce, body) = self.note.split_at_checked(24)?;
+        let (nonce, body) = self.note.split_first_chunk::<24>()?;
         let plain = note_cipher(id)
             .decrypt(
-                XNonce::from_slice(nonce),
+                &XNonce::from(*nonce),
                 Payload {
                     msg: body,
                     aad: &self.tag.0,

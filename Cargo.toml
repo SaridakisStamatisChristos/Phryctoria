@@ -38,32 +38,33 @@ server = [
 ]
 
 [dependencies]
-argon2 = "0.5"
-axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"], optional = true }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
-hkdf = "0.12"
-quick-xml = "0.41"
-rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"], optional = true }
-rpassword = { version = "7", optional = true }
+argon2 = "0.6"
+axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"], optional = true }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
+hkdf = "0.13"
+quick-xml = "0.43"
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"], optional = true }
+rpassword = { version = "8", optional = true }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
 time = { version = "0.3", features = ["parsing"] }
 ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
-x25519-dalek = { version = "2", features = ["static_secrets"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 zeroize = "1"
-rand_core = { version = "0.6", features = ["getrandom"] }
-sha2 = "0.10"
+getrandom = { version = "0.4", features = ["sys_rng"] }
+sha2 = "0.11"
 subtle = "2"
 rusqlite = { version = "0.44.0", features = ["bundled", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-thiserror = "1"
-chacha20poly1305 = "0.10"
+thiserror = "2"
+# Its keys are wiped from memory only with this feature.
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
 axum = { version = "0.8", optional = true }
 hyper-util = { version = "0.1", features = ["tokio", "server-auto"], optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"], optional = true }
 socket2 = { version = "0.6.7", features = ["all"], optional = true }
-bson = { version = "2", optional = true }
-base64 = "0.22"
+bson = { version = "3", optional = true }
+base64 = "0.23"
 
 [dev-dependencies]
 proptest = "1"

@@ -4,6 +4,7 @@
 //! to upload, and never touches a socket itself. Slow networks therefore cannot
 //! hold it up, and tests can drive many nodes through any failure.
 
+use crate::random::{rng, Rng};
 use crate::{
     alert::{self, Alert, AlertError, Verified, CLOCK_SKEW},
     broadcast::{CellBroadcast, MemoryCell, Warning},
@@ -21,7 +22,6 @@ use crate::{
     Priority, Time,
 };
 use ed25519_dalek::SigningKey;
-use rand_core::{OsRng, RngCore};
 use std::collections::{HashMap, VecDeque};
 use x25519_dalek::PublicKey;
 
@@ -212,7 +212,7 @@ impl Node {
         now: Time,
     ) -> Result<()> {
         let mut id = [0; 16];
-        OsRng.fill_bytes(&mut id);
+        rng().fill_bytes(&mut id);
         let report = Report {
             id: ReportId(id),
             need: Need::Hazard,

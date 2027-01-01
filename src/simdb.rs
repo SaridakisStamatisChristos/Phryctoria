@@ -1,11 +1,11 @@
 //! SIM cards for the responders' 5G cell, kept in the core network's database.
 
+use crate::random::{rng, Rng};
 use crate::{
     cell5g::{CellError, Plan, Result, NETWORK},
     wire::hex,
 };
 use bson::{doc, Bson, Document};
-use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::{
     io::{Read, Write},
@@ -55,7 +55,7 @@ impl SimDb {
         const OP_MSG: i32 = 2013;
         let bad = |e: &dyn std::fmt::Display| CellError::Database(e.to_string());
         command.insert("$db", "open5gs");
-        let body = bson::to_vec(&command).map_err(|e| bad(&e))?;
+        let body = command.to_vec().map_err(|e| bad(&e))?;
         let len = i32::try_from(21 + body.len()).map_err(|e| bad(&e))?;
         let mut msg = Vec::with_capacity(21 + body.len());
         for n in [len, 1, 0, OP_MSG, 0] {
@@ -72,7 +72,7 @@ impl SimDb {
         }
         let mut reply = vec![0; size - 21];
         self.0.read_exact(&mut reply)?;
-        let reply = bson::from_slice::<Document>(&reply).map_err(|e| bad(&e))?;
+        let reply = Document::from_reader(&reply[..]).map_err(|e| bad(&e))?;
         let ok = matches!(reply.get("ok"), Some(Bson::Double(v)) if *v == 1.0)
             && !reply.contains_key("writeErrors");
         if ok {
@@ -125,7 +125,7 @@ impl SimDb {
         );
         let secret = || {
             let mut b = [0u8; 16];
-            OsRng.fill_bytes(&mut b);
+            rng().fill_bytes(&mut b);
             hex(&b).to_uppercase()
         };
         // OPc is drawn at random instead of derived from a shared operator key,
@@ -159,7 +159,7 @@ impl SimDb {
     /// core remembers phones that are already signed in.
     pub fn stop(&mut self, imsi: &str) -> Result<()> {
         let r = self.run(doc! { "delete": "subscribers", "deletes": [{ "q": { "imsi": imsi }, "limit": 1_i32 }] })?;
-        if r.get_i32("n") == Ok(1) {
+        if matches!(r.get_i32("n"), Ok(1)) {
             Ok(())
         } else {
             Err(CellError::NoSuchSim(imsi.into()))

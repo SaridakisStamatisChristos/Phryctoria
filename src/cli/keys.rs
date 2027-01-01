@@ -2,6 +2,7 @@
 
 use super::{args::Args, Res};
 use ed25519_dalek::SigningKey;
+use phryktoria::random::{rng, Rng};
 use phryktoria::{
     alert::{self, Alert, Hazard, Kind, Severity},
     api::{OperatorEntry, Operators},
@@ -10,7 +11,6 @@ use phryktoria::{
     now,
     wire::{hex, unhex},
 };
-use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::Path};
 use x25519_dalek::{PublicKey, StaticSecret};
@@ -48,7 +48,7 @@ pub fn init(args: &Args) -> Res<()> {
     fs::create_dir_all(dir)?;
     let mut ring = Vec::new();
     let mut make = |file: &str, holder: &str, role: Role, pass: Option<&str>| -> Res<()> {
-        let k = SigningKey::generate(&mut OsRng);
+        let k = SigningKey::generate(&mut rng());
         write_secret(
             &dir.join(format!("{file}.key")),
             &lock_key(k.as_bytes(), pass)?,
@@ -68,7 +68,7 @@ pub fn init(args: &Args) -> Res<()> {
         // A unit must start with nobody there, so its own key cannot ask.
         make(&format!("unit-{n}"), &format!("Unit {n}"), Role::Unit, None)?;
     }
-    let open = StaticSecret::random_from_rng(OsRng);
+    let open = StaticSecret::random_from_rng(&mut rng());
     write_secret(
         &dir.join("centre-open.key"),
         &lock_key(open.as_bytes(), pass.as_deref())?,
@@ -86,7 +86,7 @@ pub fn init(args: &Args) -> Res<()> {
     names.extend(["localhost".into(), "127.0.0.1".into()]);
     let cert = rcgen::generate_simple_self_signed(names)?;
     fs::write(dir.join("tls.crt"), cert.cert.pem())?;
-    write_secret(&dir.join("tls.key"), &cert.key_pair.serialize_pem())?;
+    write_secret(&dir.join("tls.key"), &cert.signing_key.serialize_pem())?;
     add_operator(dir, "Operator 1")?;
     println!(
         "Keys are in {}. A unit needs only its own key, keyring.json, centre.pub and tls.crt.",
@@ -106,7 +106,7 @@ pub fn add_operator(dir: &Path, name: &str) -> Res<()> {
         Err(e) => return Err(e.into()),
     };
     let mut b = [0u8; 32];
-    OsRng.fill_bytes(&mut b);
+    rng().fill_bytes(&mut b);
     let token = hex(&b);
     list.retain(|o| o.name != name);
     list.push(OperatorEntry {
@@ -133,7 +133,7 @@ pub fn sign(args: &Args) -> Res<()> {
     let kind: Kind = args.word("--kind", "new")?;
     let t = now();
     let a = Alert {
-        id: OsRng.next_u64().max(1),
+        id: rng().next_u64().max(1),
         kind,
         refs: args.num("--refs", 0)?,
         hazard: args.word::<Hazard>("--hazard", "wildfire")?,

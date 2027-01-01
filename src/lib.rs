@@ -42,6 +42,7 @@ pub mod keys;
 pub mod links;
 pub mod mesh;
 pub mod node;
+pub mod random;
 pub mod region;
 pub mod replay;
 pub mod rng;

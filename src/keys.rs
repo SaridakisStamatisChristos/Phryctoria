@@ -1,5 +1,6 @@
 //! Keys: who is trusted for what, revocation, and private key files.
 
+use crate::random::{rng, Rng};
 use crate::{
     wire::{hex, unhex, Reader, WireError},
     Time,
@@ -10,7 +11,6 @@ use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
-use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -219,13 +219,19 @@ pub fn lock_key(key: &[u8; 32], pass: Option<&str>) -> std::io::Result<String> {
     let Some(pass) = pass else {
         return Ok(hex(key));
     };
-    let mut head = [0u8; 40]; // 16 bytes of salt, 24 of nonce
-    OsRng.fill_bytes(&mut head);
-    let k = derive(pass, &head[..16])?;
+    let (mut salt, mut nonce) = ([0u8; 16], [0u8; 24]);
+    rng().fill_bytes(&mut salt);
+    rng().fill_bytes(&mut nonce);
+    let k = derive(pass, &salt)?;
     let body = XChaCha20Poly1305::new((&*k).into())
-        .encrypt(XNonce::from_slice(&head[16..]), &key[..])
+        .encrypt(&XNonce::from(nonce), &key[..])
         .map_err(|_| std::io::Error::other("encryption failed"))?;
-    Ok(format!("{LOCKED}{}{}", hex(&head), hex(&body)))
+    Ok(format!(
+        "{LOCKED}{}{}{}",
+        hex(&salt),
+        hex(&nonce),
+        hex(&body)
+    ))
 }
 
 /// Read a key file. `ask` is called only when the file is encrypted.
@@ -246,13 +252,18 @@ pub fn read_key(
             raw[..].try_into().map_err(|_| bad("not a key file"))?,
         ));
     };
-    let raw = unhex(locked)
-        .filter(|b| b.len() > 40)
+    let raw = unhex(locked).ok_or_else(|| bad("damaged key file"))?;
+    let (salt, nonce, body) = raw
+        .split_first_chunk::<16>()
+        .and_then(|(salt, rest)| {
+            let (nonce, body) = rest.split_first_chunk::<24>()?;
+            Some((salt, nonce, body))
+        })
         .ok_or_else(|| bad("damaged key file"))?;
     let pass = Zeroizing::new(ask()?);
-    let k = derive(&pass, &raw[..16])?;
+    let k = derive(&pass, salt)?;
     let plain = XChaCha20Poly1305::new((&*k).into())
-        .decrypt(XNonce::from_slice(&raw[16..40]), &raw[40..])
+        .decrypt(&XNonce::from(*nonce), body)
         .map(Zeroizing::new)
         .map_err(|_| bad("wrong passphrase"))?;
     Ok(Zeroizing::new(

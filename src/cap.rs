@@ -68,28 +68,28 @@ fn read(xml: &str) -> Result<Raw, CapError> {
     loop {
         match rd.read_event()? {
             Event::Start(e) => {
-                name = String::from_utf8_lossy(e.local_name().as_ref()).into_owned();
+                name = e.local_name().as_ref().to_owned();
                 text.clear();
                 if name == "info" {
                     info = true;
                     infos.push(Raw::default());
                 }
             }
-            Event::Text(t) => text.push_str(&t.decode().map_err(quick_xml::Error::from)?),
+            Event::Text(t) => text.push_str(&t),
             // Only characters and the five entities XML itself defines.
             Event::GeneralRef(r) => match r.resolve_char_ref()? {
                 Some(c) => text.push(c),
                 None => {
-                    let name = r.decode().map_err(quick_xml::Error::from)?;
+                    let name = &r;
                     text.push_str(
-                        resolve_predefined_entity(&name)
+                        resolve_predefined_entity(name)
                             .ok_or(CapError::Missing("text: unknown entity"))?,
                     );
                 }
             },
-            Event::CData(t) => text.push_str(&String::from_utf8_lossy(&t)),
+            Event::CData(t) => text.push_str(&t),
             Event::End(e) => {
-                let end = String::from_utf8_lossy(e.local_name().as_ref()).into_owned();
+                let end = e.local_name().as_ref().to_owned();
                 if end == name {
                     let value = (std::mem::take(&mut name), text.trim().to_owned());
                     match infos.last_mut().filter(|_| info) {

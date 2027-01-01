@@ -311,10 +311,11 @@ The danger came before the earliest time given in 0 of 440 fire arrivals and 0 o
 | A damaged database is set aside, what can be read is carried over, and the unit starts | `tests/resilience.rs`, `tests/power_loss.rs` |
 | One unreadable entry does not hold up the reports behind it | `tests/resilience.rs` |
 | Every limit holds at its exact edge, in alerts, CAP, keys, links, mesh, storage and sensors | `tests/limits.rs`, `tests/sensors.rs` |
+| What version 0.11 signed, sealed or locked still opens | `tests/compat.rs` |
 | Broken or random messages never stop the program (3,000 random cases each run) | `tests/limits.rs` |
 | A background job that fails starts again. If one hangs, systemd restarts the unit | `src/watch.rs`, `tests/power_loss.rs` |
 
-`cargo test` runs 152 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models were not part of this check.
+`cargo test` runs 154 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models were not part of this check.
 
 ## When something goes wrong
 
