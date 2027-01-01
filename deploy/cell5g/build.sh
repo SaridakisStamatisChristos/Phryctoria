@@ -4,6 +4,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=${1:-/opt/src}
+apt-get update
 apt-get install -y git cmake meson ninja-build gcc g++ flex bison pkg-config iproute2 nftables libsctp-dev lksctp-tools \
   libmongoc-dev libbson-dev libtalloc-dev libyaml-dev libnghttp2-dev libmicrohttpd-dev libcurl4-gnutls-dev \
   libgnutls28-dev libgcrypt20-dev libssl-dev libidn-dev

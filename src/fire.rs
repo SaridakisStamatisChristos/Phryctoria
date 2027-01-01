@@ -93,7 +93,7 @@ impl Ember {
         let grows = rng.range(600.0, 1800.0);
         (Self::SHORTEST..5000.0 * strength)
             .contains(&far)
-            .then(|| Self {
+            .then_some(Self {
                 far,
                 angle,
                 lands: far / wind.speed + 180.0,
