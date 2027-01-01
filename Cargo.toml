@@ -57,7 +57,7 @@ rusqlite = { version = "0.44.0", features = ["bundled", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 axum = { version = "0.8", optional = true }
 hyper-util = { version = "0.1", features = ["tokio", "server-auto"], optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"], optional = true }
