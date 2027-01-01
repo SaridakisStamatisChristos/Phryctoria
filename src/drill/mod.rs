@@ -7,6 +7,7 @@
 pub mod ground;
 pub mod truth;
 
+use crate::random::{rng, Rng as _};
 use crate::{
     alert::{self, Alert, Kind, Severity},
     centre::Centre,
@@ -24,7 +25,6 @@ use crate::{
     Time,
 };
 use ed25519_dalek::SigningKey;
-use rand_core::{OsRng, RngCore};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -141,7 +141,7 @@ impl World {
             .ok_or(DrillError::Other("the region has no river"))?;
         let mut ring = Keyring::default();
         let mut key = |role, holder: &str| {
-            let k = SigningKey::generate(&mut OsRng);
+            let k = SigningKey::generate(&mut rng());
             ring.trust(k.verifying_key(), role, holder);
             k
         };
@@ -151,7 +151,7 @@ impl World {
         ];
         let unit_keys = [key(Role::Unit, "Μονάδα 1"), key(Role::Unit, "Μονάδα 2")];
         let sign = key(Role::Centre, "112");
-        let open = StaticSecret::random_from_rng(OsRng);
+        let open = StaticSecret::random_from_rng(&mut rng());
         let public = PublicKey::from(&open);
         let centre = Centre::new(Store::in_memory()?, ring.clone(), sign, open)
             .ok_or(DrillError::Other("the centre's key is missing"))?;
@@ -402,7 +402,7 @@ impl World {
         };
         let now = self.now();
         Some(Alert {
-            id: OsRng.next_u64().max(1),
+            id: rng().next_u64().max(1),
             kind,
             refs,
             hazard: d.hazard,
