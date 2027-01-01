@@ -1,0 +1,48 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: node simulator/test.js
+      - run: cargo build --release --locked
+      - run: python3 tests/drill_live.py
+      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install pyroute2==0.9.8
+      - run: sudo /tmp/v/bin/python tests/failover.py
+  oldest-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install 1.89 --profile minimal
+      - run: cargo +1.89 check --locked
+  web-drill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm binaryen
+      - run: cargo install wasm-bindgen-cli --version 0.2.132 --locked
+      - run: web-drill/build.sh
+  cell5g:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo deploy/cell5g/build.sh /opt/src
+      - run: cargo build --release --locked
+      - run: id=$(docker create mongo:8) && docker cp "$id:/usr/bin/mongod" /tmp/mongod
+      - run: sudo modprobe sctp || true
+      - run: sudo MONGOD=/tmp/mongod python3 tests/cell5g/run.py
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit

@@ -1,0 +1,57 @@
+{
+  "status": {
+    "batteryLevel": 64.0,
+    "batteryLevelUnavailable": false,
+    "deduplicationId": "",
+    "deviceInfo": {
+      "applicationId": "",
+      "applicationName": "phryktoria",
+      "devEui": "a840410000000001",
+      "deviceClassEnabled": "CLASS_A",
+      "deviceName": "Fire B1",
+      "deviceProfileId": "",
+      "deviceProfileName": "",
+      "tags": {},
+      "tenantId": "",
+      "tenantName": ""
+    },
+    "externalPowerSource": false,
+    "margin": 10
+  },
+  "up": {
+    "adr": false,
+    "confirmed": false,
+    "data": "AQID",
+    "deduplicationId": "3ac7e3c4-4401-4b8d-9386-a5c902f9202d",
+    "devAddr": "00189440",
+    "deviceInfo": {
+      "applicationId": "",
+      "applicationName": "phryktoria",
+      "devEui": "a840410000000001",
+      "deviceClassEnabled": "CLASS_A",
+      "deviceName": "Fire B1",
+      "deviceProfileId": "",
+      "deviceProfileName": "",
+      "tags": {},
+      "tenantId": "",
+      "tenantName": ""
+    },
+    "dr": 0,
+    "fCnt": 0,
+    "fPort": 10,
+    "object": {
+      "battery": 88.0,
+      "co": 9.1,
+      "smoke": true
+    },
+    "regionConfigId": "",
+    "rxInfo": [
+      {
+        "gatewayId": "0016c001f153a14c",
+        "rssi": -36,
+        "snr": 10.5
+      }
+    ],
+    "time": "2027-01-15T08:00:00.034185+00:00"
+  }
+}

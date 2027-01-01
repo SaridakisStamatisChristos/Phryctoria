@@ -1,0 +1,22 @@
+# One part of the core network. Enable: nrf scp udr udm ausf pcf bsf nssf smf upf
+# The unit starts and stops `amf` itself.
+[Unit]
+Description=Responder 5G core (%i)
+After=network.target mongod.service phryktoria-5g-net.service
+Wants=mongod.service
+Requires=phryktoria-5g-net.service
+
+[Service]
+ExecStart=/opt/open5gs/bin/open5gs-%id -c /etc/phryktoria/cell5g/core.yaml
+User=phryktoria-5g
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

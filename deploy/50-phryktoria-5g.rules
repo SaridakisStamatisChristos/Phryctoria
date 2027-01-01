@@ -1,0 +1,6 @@
+// Lets the unit switch the responder 5G cell, and nothing else.
+polkit.addRule(function (action, subject) {
+  var units = ["phryktoria-5g-radio.service", "phryktoria-5g@amf.service"];
+  if (action.id === "org.freedesktop.systemd1.manage-units" && subject.user === "phryktoria" &&
+      units.indexOf(action.lookup("unit")) >= 0) return polkit.Result.YES;
+});

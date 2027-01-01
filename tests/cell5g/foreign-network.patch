@@ -1,0 +1,20 @@
+Test simulator only (UERANSIM 3.4.0): let a phone whose own network is missing try
+another one, as real phones do. Changes UERANSIM, so its licence applies.
+
+diff --git a/src/ue/nas/mm/radio.cpp b/src/ue/nas/mm/radio.cpp
+index 96598d7..35979cb 100644
+--- a/src/ue/nas/mm/radio.cpp
++++ b/src/ue/nas/mm/radio.cpp
+@@ -93,6 +93,12 @@ void NasMm::performPlmnSelection()
+             candidates.push_back(plmn);
+     }
+ 
++    // Real phones also try foreign networks when their own is missing (TS 23.122).
++    if (candidates.empty())
++        for (auto &plmn : plmns)
++            if (!m_storage->forbiddenPlmnList->contains(plmn))
++                candidates.push_back(plmn);
++
+     Plmn selected = candidates.empty() ? Plmn{} : candidates[0];
+ 
+     // Publish the selected PLMN before waking the RRC task.

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Φρυκτωρία προσομοιωτής</title>
+<meta name="claude:search" content="An interactive disaster communications simulator in Greek and English. A terrain map shows phones losing signal in a wildfire, earthquake or flood. The person places portable units and relays, cuts satellite links, issues a 112 alert and watches coverage and SOS reports change. Emergency beacon, portable cell tower, coverage planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&display=swap">
+<style>
+/* One palette in both themes: Aegean teal ground, limestone land, beacon orange for what matters. */
+:root{color-scheme:dark;--sea:#0c3f4a;--deep:#082e37;--line:#2b6672;--ink:#f6f1e4;--soft:#b4cdce;--fire:#ff6b2c;--stone:#e9dfc0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--deep);padding:8px 14px}
+button:hover{border-color:var(--soft)}button:focus-visible,canvas:focus-visible{outline:3px solid var(--stone);outline-offset:2px}
+button[aria-pressed=true]{background:var(--stone);color:var(--deep);border-color:var(--stone);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}.hot{background:var(--fire);border-color:var(--fire);color:#1d0b02;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px max(16px,2vw)}
+.top h1{font-size:28px;line-height:1.05;font-weight:800;margin-right:auto}.seg{display:flex;gap:6px;flex-wrap:wrap}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:start}
+.map{position:relative;background:var(--deep)}canvas{display:block;width:100%;touch-action:manipulation;cursor:crosshair}
+.story{padding:14px max(16px,2vw) 16px;background:var(--stone);color:#14282c;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.story h2{font-size:21px;line-height:1.2}.story p{max-width:68ch}.story div:last-child{display:flex;gap:8px}.story button{background:#14282c;color:var(--stone);border:0}.story .hot{background:#b93a05;color:#fff}
+aside{padding:16px;display:grid;gap:18px}aside h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.main{grid-template-rows:auto 1fr}.main>aside{grid-row:span 2}.under{padding:18px max(16px,2vw) 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}.under h2{font-size:16px;font-weight:600;margin-bottom:8px}
+@media(max-width:900px){.under{grid-template-columns:minmax(0,1fr)}.main{grid-template-columns:minmax(0,1fr)}.story{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top"><h1>Φρυκτωρία</h1><div class="seg" id="scen" role="group" aria-label="Σενάριο"></div><div class="seg"><button id="play"></button><button id="speed"></button><button id="lang">English</button></div></header>
+<div class="main"><div>
+<div class="map"><canvas id="map" tabindex="0" role="application"></canvas></div>
+<section class="story" aria-live="polite"><div><h2 id="st"></h2><p id="sp"></p></div><div><button id="prev">←</button><button id="next" class="hot"></button></div></section>
+</div>
+<style>
+.kpi{display:grid;gap:14px}.kpi b{font-size:34px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.kpi b{white-space:nowrap}.kpi .r span{text-align:right;line-height:1.2}.kpi .r{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.bar{height:12px;background:var(--deep);border-radius:6px;margin-top:6px;position:relative;overflow:hidden;display:flex}.bar i{display:block;height:100%}
+.small{font-size:14px;color:var(--soft)}.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid2 button{padding:6px 4px;line-height:1.2}.grid2 small{display:block;font-size:13px;font-weight:400}
+.sel{background:var(--deep);border-radius:10px;padding:12px 14px}.sel h3{margin:0 0 4px;font-size:17px}.sel .seg{margin-top:10px}
+#chart{width:100%;height:96px;display:block}#log{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:4px;min-height:120px;align-content:start}#log b{color:var(--stone);font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<aside><section class="kpi" id="kpi"></section>
+<section><h2 id="ht"></h2><div class="grid2" id="tools"></div><div class="seg" style="margin-top:8px"><button id="auto"></button><button id="alert" class="hot"></button></div></section>
+<section class="sel" id="sel"></section>
+</aside><div class="under"><section><h2 id="hc"></h2><svg id="chart"></svg></section>
+<section><h2 id="hl"></h2><ul id="log"></ul></section></div></div>
+<style>
+.foot{background:var(--deep);padding:28px max(16px,2vw) 40px}.foot h2{font-size:22px;margin-bottom:12px}.foot ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 28px}.foot b{display:block;color:var(--stone)}
+</style>
+<footer class="foot"><h2 id="fh"></h2><ul id="fl"></ul></footer>
+<script src="sim.js"></script><script src="ui.js"></script>
+</body></html>

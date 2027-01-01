@@ -1,0 +1,75 @@
+{
+ "name": "Marshall Fire, Colorado, 30 December 2021",
+ "height": "height.asc",
+ "fuel": "fuel.asc",
+ "places": [
+  {
+   "name": "Superior, Cherokee Avenue",
+   "at": [
+    39.9535,
+    -105.175
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Highway US 36",
+   "at": [
+    39.958,
+    -105.166
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Louisville, Coal Creek",
+   "at": [
+    39.96,
+    -105.14
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Centre of Louisville",
+   "at": [
+    39.9778,
+    -105.1319
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "South Boulder",
+   "at": [
+    39.985,
+    -105.235
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Lafayette",
+   "at": [
+    39.9936,
+    -105.0897
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Broomfield",
+   "at": [
+    39.9205,
+    -105.0867
+   ],
+   "people": 0,
+   "radius_m": 50
+  }
+ ],
+ "wind": {
+  "sensor": "a8404100000018f0",
+  "speed": "wind_speed",
+  "from": "wind_direction"
+ }
+}

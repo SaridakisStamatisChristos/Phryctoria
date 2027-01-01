@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Φρυκτωρία</title>
+<meta name="description" content="Φορητή μονάδα για ειδοποιήσεις 112 και κλήσεις SOS όταν πέφτουν τα δίκτυα. Επίδειξη.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b2026'/%3E%3Cpath d='M16 4c1 6 7 8 7 15a7 7 0 0 1-14 0c0-4 3-5 3-9 2 1 3 2 4-6z' fill='%23ff7440'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1719);--ink:light-dark(#0c2a30,#e9f3f3);--soft:light-dark(#4d666b,#9db5b8);--line:light-dark(#cfdcdd,#284247);--fire:light-dark(#cf3504,#ff7440)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Commissioner,system-ui,sans-serif}
+h1,h2,p,ul{margin:0}h1,h2{font-weight:800;text-wrap:balance}a{color:inherit;text-underline-offset:3px}p{max-width:62ch}
+:lang(el) .en,:lang(en) .el{display:none}
+a:focus-visible,button:focus-visible{outline:3px solid #ff7440;outline-offset:3px}
+.pad{padding-inline:max(5vw,18px)}
+header{background:#0b2026;color:#f3fbfb}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:16px;font-weight:600}
+.top div{display:flex;align-items:center;gap:18px}
+.top a{padding-block:10px}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:1.5px solid;border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
+.say{display:grid;gap:18px;padding-block:clamp(28px,5vw,64px) 8px}
+h1{font-size:clamp(34px,6.2vw,76px);line-height:1.02;max-width:16ch}
+.say p{font-size:clamp(18px,1.6vw,21px);color:#c8dadc}
+svg.hills{display:block;width:100%;height:clamp(170px,26vw,360px)}
+.f{opacity:.14}.go .f{animation:lit .7s calc(var(--n)*.55s + .3s) forwards}
+@keyframes lit{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.go .f{animation:none;opacity:1}}
+.warn{background:#cf3504;color:#fff;padding-block:14px;font-weight:600}.warn p{max-width:none}
+main{padding-block:clamp(36px,5vw,72px)}
+h2{font-size:clamp(24px,2.6vw,34px);line-height:1.1}
+.pages{list-style:none;padding:0;margin-top:22px}
+.pages a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr) auto;gap:8px 32px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line);text-decoration:none}
+.pages li:last-child a{border-bottom:1px solid var(--line)}
+.pages b{font-size:clamp(20px,2vw,26px);line-height:1.2}.pages i{font-style:normal;font-size:24px;color:var(--fire);transition:translate .2s}
+.pages a:hover b{color:var(--fire)}.pages a:hover i{translate:6px 0}
+.pages .d{color:var(--soft)}
+@media(max-width:700px){.pages a{grid-template-columns:minmax(0,1fr) auto}.pages .d{grid-column:1/-1;grid-row:2}.pages i{grid-row:1;grid-column:2}}
+.state{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,6vw,90px);margin-top:clamp(44px,6vw,84px)}
+.state p{margin-top:12px}@media(max-width:700px){.state{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);padding-block:24px;color:var(--soft);font-size:15px}
+</style></head><body>
+<header>
+<div class="pad top"><span>Φρυκτωρία</span><div><a href="https://github.com/SaridakisStamatisChristos/Phryctoria"><span class="el">Κώδικας</span><span class="en">Code</span></a><button id="lang" type="button"></button></div></div>
+<div class="pad say">
+<h1><span class="el">Όταν πέφτουν τα δίκτυα, το 112 συνεχίζει.</span><span class="en">When networks fall, 112 goes on.</span></h1>
+<p class="el">Φορητή μονάδα που μεταφέρει τις ειδοποιήσεις του 112 και τις κλήσεις SOS των πολιτών, με όποια σύνδεση έχει απομείνει.</p>
+<p class="en">A portable unit that carries 112 alerts and people’s SOS calls over whatever link is left.</p>
+</div>
+<svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Φωτιές ανάβουν διαδοχικά σε κορυφές / Signal fires light up from peak to peak">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#ffb37a"/><stop offset=".25" stop-color="#ff7440" stop-opacity=".55"/><stop offset="1" stop-color="#ff7440" stop-opacity="0"/></radialGradient></defs>
+<path fill="#15343c" d="M0 190 110 130 210 175 330 96 450 168 560 120 660 158 790 70 910 150 1010 108 1200 180V300H0Z"/>
+<path fill="#0f272e" d="M0 250 160 205 300 245 480 190 640 240 830 185 1000 240 1200 205V300H0Z"/>
+<g id="fires"></g></svg>
+</header>
+<div class="warn pad"><p><span class="el">Αυτή είναι επίδειξη, όχι υπηρεσία έκτακτης ανάγκης. Αν κινδυνεύετε, καλέστε 112.</span><span class="en">This is a demonstration, not an emergency service. If you are in danger, call 112.</span></p></div>
+<main class="pad">
+<h2><span class="el">Δοκιμάστε το</span><span class="en">Try it</span></h2>
+<ul class="pages">
+<li><a href="drill/"><b><span class="el">Άσκηση πυρκαγιάς και πλημμύρας</span><span class="en">Wildfire and flood drill</span></b><span class="d"><span class="el">Ανάψτε μια φωτιά σε επινοημένη κοιλάδα, δείτε την πρόβλεψη και υπογράψτε την ειδοποίηση. Τρέχει ο ίδιος κώδικας με τη μονάδα.</span><span class="en">Light a fire in an invented valley, watch the forecast and sign the alert. It runs the unit’s own code.</span></span><i aria-hidden="true">→</i></a></li>
+<li><a href="real/"><b><span class="el">Δοκιμή σε πραγματικά γεγονότα</span><span class="en">Tested on real disasters</span></b><span class="d"><span class="el">Τι θα είχε προβλέψει σε έξι φωτιές και μία πλημμύρα, μαζί με τις αποτυχίες.</span><span class="en">What it would have forecast in six fires and one flood, failures included.</span></span><i aria-hidden="true">→</i></a></li>
+<li><a href="demo/"><b><span class="el">Σελίδα SOS και κονσόλα</span><span class="en">SOS page and console</span></b><span class="d"><span class="el">Τι βλέπει ο πολίτης στο κινητό του και τι ο χειριστής. Δεν στέλνεται τίποτα.</span><span class="en">What a person sees on the phone, and what the operator sees. Nothing is sent.</span></span><i aria-hidden="true">→</i></a></li>
+<li><a href="simulator/"><b><span class="el">Προσομοιωτής κάλυψης</span><span class="en">Coverage simulator</span></b><span class="d"><span class="el">Τοποθετήστε μονάδες στον χάρτη και δείτε ποια κινητά ακούν ξανά.</span><span class="en">Place units on the map and see which phones can hear again.</span></span><i aria-hidden="true">→</i></a></li>
+</ul>
+<div class="state">
+<section><h2><span class="el">Τι υπάρχει</span><span class="en">What exists</span></h2><p class="el">Λογισμικό για τη μονάδα και για την πλευρά του 112, με ανοιχτό κώδικα και 152 αυτόματες δοκιμές.</p><p class="en">Software for the unit and for the 112 side, with open code and 152 automatic tests.</p></section>
+<section><h2><span class="el">Τι λείπει ακόμη</span><span class="en">What is still missing</span></h2><p class="el">Πρωτότυπο, ασύρματα μέρη, σύνδεση με το πραγματικό 112, έλεγχος ασφάλειας από τρίτους και πιστοποίηση.</p><p class="en">A prototype, radio hardware, a connection to the real 112, an outside security test and certification.</p></section>
+</div>
+</main>
+<footer class="pad"><p><span class="el">Ανεξάρτητη πρόταση. Δεν συνδέεται με την Πολιτεία ή την υπηρεσία 112. Το όνομα έρχεται από τις φρυκτωρίες, τις φωτιές που μετέδιδαν μηνύματα από κορυφή σε κορυφή.</span><span class="en">An independent proposal, not connected with the Greek State or the 112 service. Phryktoria were the ancient fires that passed messages from peak to peak.</span></p></footer>
+<script>
+document.getElementById("fires").innerHTML=[[110,130],[330,96],[560,120],[790,70],[1010,108]].map(([x,y],n)=>`<g class="f" style="--n:${n}"><circle cx="${x}" cy="${y-6}" r="62" fill="url(#g)"/><path transform="translate(${x-9} ${y-27})" fill="#ffe3c4" d="M9 0c1 7 9 10 9 19a9 9 0 0 1-18 0c0-5 4-6 4-12 2 2 4 3 5-7z"/></g>`).join("");
+document.querySelector(".hills").classList.add("go");
+const b=document.getElementById("lang"),set=l=>{document.documentElement.lang=l;document.title=l==="el"?"Φρυκτωρία":"Phryktoria";b.textContent=l==="el"?"English":"Ελληνικά"};
+b.onclick=()=>set(document.documentElement.lang==="el"?"en":"el");set("el");
+</script>
+</body></html>

@@ -1,0 +1,126 @@
+{
+ "name": "Valley Fire, Lake County, California, 12 September 2015 (measured winds)",
+ "height": "../valley-2015/height.asc",
+ "fuel": "../valley-2015/fuel.asc",
+ "places": [
+  {
+   "name": "Hoberg's",
+   "at": [
+    38.8427,
+    -122.7235
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Boggs Mountain helicopter base",
+   "at": [
+    38.834,
+    -122.707
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Harbin Hot Springs",
+   "at": [
+    38.788,
+    -122.6536
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Anderson Springs",
+   "at": [
+    38.7749,
+    -122.6914
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Hidden Valley Lake",
+   "at": [
+    38.8079,
+    -122.5583
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Middletown",
+   "at": [
+    38.7524,
+    -122.615
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Kelseyville",
+   "at": [
+    38.978,
+    -122.8394
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Lower Lake",
+   "at": [
+    38.9104,
+    -122.6102
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Clearlake",
+   "at": [
+    38.9582,
+    -122.6264
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Calistoga",
+   "at": [
+    38.5788,
+    -122.5797
+   ],
+   "people": 0,
+   "radius_m": 50
+  }
+ ],
+ "wind": [
+  {
+   "sensor": "KELC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.9136,
+    -122.7094
+   ]
+  },
+  {
+   "sensor": "HWKC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.73143,
+    -122.8327
+   ]
+  },
+  {
+   "sensor": "KNXC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.862,
+    -122.417
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+# Laboratory radio (USRP B210) for a shielded room or a cable with attenuators.
+# A field unit uses a certified radio with filters and its maker's settings.
+ru_sdr:
+  device_driver: uhd
+  device_args: type=b200,num_recv_frames=64,num_send_frames=64
+  srate: 23.04
+  otw_format: sc12
+  tx_gain: 10
+  rx_gain: 30

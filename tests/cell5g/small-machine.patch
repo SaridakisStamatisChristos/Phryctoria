@@ -1,0 +1,16 @@
+Test on a small machine only (srsRAN Project 25.10): with four processors or fewer the
+base station starts one worker, which then waits for itself. AGPL-3.0 applies.
+
+diff --git a/apps/services/worker_manager/worker_manager.cpp b/apps/services/worker_manager/worker_manager.cpp
+index 66e1d80..13a35bf 100644
+--- a/apps/services/worker_manager/worker_manager.cpp
++++ b/apps/services/worker_manager/worker_manager.cpp
+@@ -352,7 +352,7 @@ static unsigned get_default_nof_workers(const worker_manager_config& worker_cfg)
+   }
+ 
+   // The number of workers of the pool needs to be at least 1.
+-  const unsigned min_pool_workers = 1;
++  const unsigned min_pool_workers = 2;
+   return std::max(std::min(nof_workers, avail_cpus - spare_cpus), min_pool_workers);
+ }
+ 

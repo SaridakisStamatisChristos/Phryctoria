@@ -1,0 +1,84 @@
+{
+ "name": "Camp Fire, Paradise, California, 8 November 2018",
+ "height": "height.asc",
+ "fuel": "fuel.asc",
+ "places": [
+  {
+   "name": "Ridge west of Pulga",
+   "at": [
+    39.79303,
+    -121.46901
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Concow",
+   "at": [
+    39.78437,
+    -121.48498
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Pentz Road, Paradise",
+   "at": [
+    39.762,
+    -121.573
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Centre of Paradise",
+   "at": [
+    39.7597,
+    -121.6219
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Magalia",
+   "at": [
+    39.812,
+    -121.578
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Stirling City",
+   "at": [
+    39.908,
+    -121.528
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Chico",
+   "at": [
+    39.745,
+    -121.77
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Berry Creek",
+   "at": [
+    39.645,
+    -121.403
+   ],
+   "people": 0,
+   "radius_m": 50
+  }
+ ],
+ "wind": {
+  "sensor": "a8404100000018f0",
+  "speed": "wind_speed",
+  "from": "wind_direction"
+ }
+}

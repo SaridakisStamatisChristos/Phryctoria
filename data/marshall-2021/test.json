@@ -1,0 +1,48 @@
+{
+ "day": 1640847600,
+ "wind": [
+  24.6,
+  270.0
+ ],
+ "cases": [
+  {
+   "at": "11:12",
+   "seen": "11:08",
+   "from": [
+    39.9536,
+    -105.2311
+   ],
+   "within_m": 300,
+   "reached": {
+    "Superior, Cherokee Avenue": "12:15",
+    "Highway US 36": "12:40",
+    "Louisville, Coal Creek": "14:00"
+   },
+   "not_reached": [
+    "Centre of Louisville",
+    "South Boulder",
+    "Lafayette",
+    "Broomfield"
+   ]
+  },
+  {
+   "at": "12:15",
+   "seen": "12:15",
+   "from": [
+    39.9535,
+    -105.175
+   ],
+   "within_m": 300,
+   "reached": {
+    "Highway US 36": "12:40",
+    "Louisville, Coal Creek": "14:00"
+   },
+   "not_reached": [
+    "Centre of Louisville",
+    "South Boulder",
+    "Lafayette",
+    "Broomfield"
+   ]
+  }
+ ]
+}

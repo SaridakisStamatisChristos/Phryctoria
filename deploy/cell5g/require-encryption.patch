@@ -1,0 +1,28 @@
+Open5GS 2.8.0 accepts a phone that offers no encryption, even when ciphering_order
+leaves NEA0 out. This makes it refuse. Changes Open5GS, so AGPL-3.0 applies.
+
+diff --git a/src/amf/gmm-handler.c b/src/amf/gmm-handler.c
+index fa01e53..9c1458e 100644
+--- a/src/amf/gmm-handler.c
++++ b/src/amf/gmm-handler.c
+@@ -364,6 +364,20 @@ ogs_nas_5gmm_cause_t gmm_handle_registration_request(amf_ue_t *amf_ue,
+         return OGS_5GMM_CAUSE_UE_SECURITY_CAPABILITIES_MISMATCH;
+     }
+ 
++    /* Never fall back to NEA0 unless the configuration lists it. */
++    if (amf_selected_enc_algorithm(amf_ue) ==
++            OGS_NAS_SECURITY_ALGORITHMS_NEA0) {
++        for (i = 0; i < amf_self()->num_of_ciphering_order; i++)
++            if (amf_self()->ciphering_order[i] ==
++                    OGS_NAS_SECURITY_ALGORITHMS_NEA0)
++                break;
++        if (i == amf_self()->num_of_ciphering_order) {
++            ogs_error("No common ciphering algorithm: UE offers [0x%x]",
++                ue_security_capability->nr_ea);
++            return OGS_5GMM_CAUSE_UE_SECURITY_CAPABILITIES_MISMATCH;
++        }
++    }
++
+     if (amf_ue_is_rat_restricted(amf_ue)) {
+         ogs_error("Registration rejected due to RAT restrictions");
+         return OGS_5GMM_CAUSE_5GS_SERVICES_NOT_ALLOWED;

@@ -1,0 +1,67 @@
+{
+ "day": 1541664000,
+ "wind": [
+  13.0,
+  45.0
+ ],
+ "cases": [
+  {
+   "at": "06:45",
+   "seen": "06:20",
+   "from": [
+    39.81028,
+    -121.43722
+   ],
+   "within_m": 300,
+   "reached": {
+    "Ridge west of Pulga": "07:10",
+    "Concow": "07:25",
+    "Pentz Road, Paradise": "08:30",
+    "Centre of Paradise": "09:45"
+   },
+   "not_reached": [
+    "Magalia",
+    "Stirling City",
+    "Chico",
+    "Berry Creek"
+   ]
+  },
+  {
+   "at": "07:30",
+   "seen": "07:30",
+   "from": [
+    39.77711,
+    -121.49835
+   ],
+   "within_m": 1000,
+   "reached": {
+    "Pentz Road, Paradise": "08:30",
+    "Centre of Paradise": "09:45"
+   },
+   "not_reached": [
+    "Magalia",
+    "Stirling City",
+    "Chico",
+    "Berry Creek"
+   ]
+  },
+  {
+   "at": "08:30",
+   "seen": "08:30",
+   "from": [
+    39.762,
+    -121.573
+   ],
+   "within_m": 500,
+   "reached": {
+    "Centre of Paradise": "09:45"
+   },
+   "not_reached": [
+    "Magalia",
+    "Stirling City",
+    "Chico",
+    "Berry Creek"
+   ]
+  }
+ ]
+}

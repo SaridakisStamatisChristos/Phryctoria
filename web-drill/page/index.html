@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Άσκηση πυρκαγιάς και πλημμύρας</title>
+<meta name="claude:search" content="A live emergency drill on a relief map of an invented valley, in Greek and English. Play a wildfire or a flash flood, change wind and rain, light a fire, and sign the public alert as two officers. Forecast contours, village timelines, a 112 desk and a phone follow along. Disaster simulator, evacuation drill, early-warning demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1719);--ink:light-dark(#0c2a30,#e9f3f3);--soft:light-dark(#4d666b,#9db5b8);--line:light-dark(#cfdcdd,#284247);--sea:light-dark(#0e5561,#0f3f48);--onsea:#f3fbfb;--fire:light-dark(#cf3504,#ff7440);--onfire:light-dark(#fff,#230b02);--band:light-dark(#fdece4,#2c1810)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol{margin:0}h1{font-size:clamp(26px,3.4vw,42px);line-height:1.05;font-weight:800;text-wrap:balance}h2{font-size:21px;line-height:1.2;font-weight:800}
+button,input{font:inherit;color:inherit}button{min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+button:disabled{opacity:.45;cursor:default}:is(button,input,canvas):focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+.band{padding:clamp(16px,2.4vw,36px) max(4vw,16px)}.small{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--sea);color:var(--onsea);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding-block:18px}
+.top div:first-child{flex:1 1 420px}.top p{margin-top:6px;max-width:62ch}.pick{display:flex;gap:8px;flex-wrap:wrap}.pick [aria-pressed=true]{background:var(--onsea);color:#0c2a30;border-color:var(--onsea)}
+</style>
+<header class="band top"><div><h1 data-t="title"></h1><p data-t="lead"></p></div><div class="pick"><button id="wildfire" aria-pressed="true" data-t="fire"></button><button id="flood" aria-pressed="false" data-t="flood"></button><button id="lang"></button></div></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);background:var(--sea);color:var(--onsea)}
+.map{position:relative;aspect-ratio:3/2;background:#4d8796}.map canvas{width:100%;height:100%;display:block}.map.aim{cursor:crosshair}
+.load{position:absolute;inset:auto 0 0;background:var(--sea);padding:10px 16px;font-weight:600}.load i{display:block;height:6px;background:var(--onsea);width:0;margin-top:6px}
+.side{padding:clamp(16px,2vw,28px);display:flex;flex-direction:column;gap:14px;background:var(--bg);color:var(--ink)}
+.clock{display:flex;align-items:baseline;gap:12px}.clock b{font-size:clamp(44px,5vw,68px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.run{display:flex;flex-wrap:wrap;gap:8px}.run #play{background:var(--fire);color:var(--onfire);border-color:var(--fire);flex:1 1 140px}.run [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.say{min-height:3em}.sign{background:var(--band);margin-inline:calc(clamp(16px,2vw,28px)*-1);padding:16px clamp(16px,2vw,28px);display:grid;gap:10px;margin-top:auto}
+.sign div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sign button{min-height:56px}.sign .on{background:var(--ink);color:var(--bg)}.sign.go button:not(.on):not(:disabled){background:var(--fire);color:var(--onfire);border-color:var(--fire)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.sign{margin-top:0}}
+</style>
+<main><section class="stage"><div class="map" id="map"><canvas id="c" role="img"></canvas><div class="load" id="load"><span data-t="loading"></span><i></i></div></div>
+<div class="side"><div class="clock"><b id="clock">14:00</b><span id="since" class="small"></span></div>
+<p class="say" id="say" role="status"></p>
+<div class="run"><button id="play" disabled data-t="start"></button><span class="run" id="speeds"></span><button id="again" disabled data-t="again"></button></div>
+<div class="sign" id="sign"><h2 data-t="officers"></h2><p id="draft"></p><div><button id="o0" disabled></button><button id="o1" disabled></button></div></div></div></section>
+
+<style>
+.time{display:grid;gap:14px}.axis,.row{display:grid;grid-template-columns:minmax(118px,190px) minmax(0,1fr);gap:12px;align-items:center}
+.axis div span{position:absolute;transform:translateX(-50%);font-size:13px;color:var(--soft)}.axis div{position:relative;height:18px}
+.row .lane{position:relative;height:38px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.lane i{position:absolute;top:9px;height:20px;background:var(--fire);opacity:.28;border-radius:3px}.lane u{position:absolute;top:5px;height:28px;width:4px;background:var(--fire)}
+.lane s{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}.lane em{position:absolute;top:5px;height:28px;background:light-dark(#0e5561,#2f93a5);color:light-dark(#f3fbfb,#04181b);font-style:normal;font-size:13px;font-weight:600;padding:4px 8px;white-space:nowrap;border-radius:3px;overflow:hidden}
+.lane b{position:absolute;top:1px;width:0;height:36px;border-inline-start:5px solid var(--ink)}.row strong{display:block;line-height:1.2}.row .hot{color:var(--fire)}
+.how{display:flex;flex-wrap:wrap;gap:6px 22px}
+</style>
+<section class="band time"><h2 data-t="lanes"></h2><div class="axis"><span></span><div id="axis"></div></div><div id="rows" class="time"></div><p class="small" data-t="lanesHow"></p></section>
+
+<style>
+.sky{background:var(--sea);color:var(--onsea);display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 32px;align-items:end}.sky h2{grid-column:1/-1}
+.sky label{display:grid;gap:4px;font-weight:600}.sky output{font-weight:800}input[type=range]{width:100%;height:44px;accent-color:#ff7440;background:transparent;margin:0}
+</style>
+<section class="band sky"><h2 data-t="change"></h2>
+<label id="lw"><span><span data-t="wind"></span> <output id="ow"></output></span><input type="range" id="wind" min="2" max="20" step="1" value="11"></label>
+<label id="ld"><span><span data-t="from"></span> <output id="od"></output></span><input type="range" id="dir" min="0" max="350" step="10" value="10"></label>
+<label id="lr" hidden><span><span data-t="rain"></span> <output id="or"></output></span><input type="range" id="rain" min="20" max="140" step="4" value="92"></label>
+<div class="run"><button id="light"></button><button id="sat" aria-pressed="true"></button></div></section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;align-items:start}.three ol{list-style:none;padding:0;margin-top:10px;max-height:470px;overflow:auto}.three li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.three time{font-weight:800;font-variant-numeric:tabular-nums}.three .big{color:var(--fire);font-weight:600}
+.phone{margin:12px auto 0;max-width:270px;aspect-ratio:9/15;border-radius:34px;background:#101c1f;padding:10px;box-shadow:inset 0 0 0 2px #3c5054}.phone div{height:100%;border-radius:25px;background:linear-gradient(#2b6873,#123940);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.phone b{font-size:40px;font-weight:600;text-align:center;line-height:1}.phone p{background:#fff;color:#0c2a30;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4}.phone p strong{display:block;color:#cf3504}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}.three ol{max-height:none}}
+</style>
+<section class="band three"><div><h2 data-t="unit"></h2><ol id="log"></ol></div><div><h2 data-t="desk"></h2><ol id="desk"></ol></div><div><h2 data-t="phone"></h2><div class="phone"><div id="phone"></div></div></div></section>
+
+<style>
+.proof{background:var(--band);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px}.proof>*:first-child,.proof>p{grid-column:1/-1;max-width:72ch}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) 84px;gap:10px;align-items:center;margin-top:8px;font-variant-numeric:tabular-nums}.bar i{display:block;height:22px;background:var(--fire);min-width:2px}.proof h3{margin:0;font-size:17px}
+@media(max-width:600px){.lane em{font-size:0}}
+@media(max-width:700px){.proof{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band proof"><h2 data-t="proof"></h2><div><h3 data-t="saidFire"></h3><div id="qf"></div></div><div><h3 data-t="saidFlood"></h3><div id="qw"></div></div><p data-t="proofHow"></p><p class="small" data-t="real"></p></section></main>
+
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const T = {
+  el: { other: "English", title: "Άσκηση: από τον πρώτο καπνό ως την ειδοποίηση", lead: "Επινοημένη κοιλάδα, πραγματικό λογισμικό. Ό,τι βλέπετε το υπολογίζει τώρα ο ίδιος κώδικας που τρέχει στη φορητή μονάδα.", fire: "Πυρκαγιά", flood: "Πλημμύρα", loading: "Φόρτωση της μονάδας", start: "Έναρξη", go: "Συνέχεια", stop: "Παύση", again: "Από την αρχή",
+    officers: "Απόφαση δύο αξιωματικών", sign: ["Υπογράφει ο Α", "Υπογράφει ο Β"], signed: ["Υπέγραψε ο Α", "Υπέγραψε ο Β"], noDraft: "Η μονάδα δεν έχει κάτι να προτείνει ακόμη. Δεν ειδοποιεί ποτέ μόνη της.", sent: "Η ειδοποίηση εκπέμπεται. Αν απειληθεί και άλλος τόπος, η μονάδα θα προτείνει νέα.", area: (r, k) => (k === "update" ? "Νέα ειδοποίηση" : "Πρόταση") + ", σε ακτίνα " + r + " χλμ.", early: "Κανένας οικισμός δεν φαίνεται ακόμη σε κίνδυνο.",
+    lanes: "Πόσος χρόνος μένει σε κάθε τόπο", lanesHow: "Ανοιχτή ζώνη: από την πιο νωρίς ως την πιο αργά πρόβλεψη. Γραμμή μέσα της: το πιθανότερο. Πράσινη μπάρα: ο χρόνος που κέρδισε η ειδοποίηση. Χοντρή γραμμή: η πραγματική άφιξη.", residents: "κάτοικοι", chance: "πιθανότητα", safe: "χωρίς απειλή", won: m => m + " λεπτά νωρίτερα", unwarned: "χωρίς ειδοποίηση", warned: "ειδοποιήθηκε",
+    change: "Αλλάξτε τον καιρό όσο τρέχει", wind: "Άνεμος", from: "Φυσά από", rain: "Βροχή, κορύφωση", light: "Άναμμα νέας φωτιάς", aim: "Πατήστε στον χάρτη", satOn: "Κόψιμο του Starlink", satOff: "Επαναφορά του Starlink", beauf: "χλμ/ώ", dirs: ["Β", "ΒΑ", "Α", "ΝΑ", "Ν", "ΝΔ", "Δ", "ΒΔ"],
+    unit: "Τι έγινε", desk: "Στην οθόνη του 112", phone: "Σε ένα κινητό της κοιλάδας", quiet: "Καμία αναφορά ακόμη.", noAir: "Καμία ειδοποίηση.", map: "Χάρτης της κοιλάδας με τη φωτιά ή το νερό, την πρόβλεψη, τους αισθητήρες και τους οικισμούς", hour: (n, s) => n + (s ? "ω" : n === 1 ? " ώρα" : " ώρες"), sea: "Θάλασσα", m1: "Μονάδα 1, Starlink", m2: "Μονάδα 2",
+    say0: { wildfire: "Σε πέντε λεπτά θα ξεκινήσει φωτιά στο δάσος. Πατήστε Έναρξη.", flood: "Στα βουνά έρχεται δυνατή βροχή. Πατήστε Έναρξη." }, decide: "Η άσκηση σταμάτησε για να αποφασίσετε: υπογράψτε ή συνεχίστε χωρίς ειδοποίηση.", over: "Τέλος της άσκησης.", litNo: "Εκεί δεν καίγεται τίποτα. Δοκιμάστε στο δάσος.", lit: "Άναψε νέα φωτιά.", broke: "Κάτι χάλασε. Πατήστε «Από την αρχή».", noLoad: "Η μονάδα δεν φορτώθηκε. Ανανεώστε τη σελίδα. Χρειάζεται πρόσφατος περιηγητής.",
+    e: { started: () => "Όλοι οι αισθητήρες είναι ήσυχοι.", detected: e => "Συναγερμός: " + e.sensor + ".", confirmed: e => "Συμφωνούν " + e.sensors + " αισθητήρες.", forecast: (e, c) => "Κινδυνεύει: " + e.place + " (" + e.chance + "%), " + (e.soonest <= e.at ? "από στιγμή σε στιγμή." : "νωρίτερα στις " + c(e.soonest) + "."), at_centre: e => "Το 112 παρέλαβε: " + e.text, signed: e => "Υπέγραψε ο αξιωματικός " + "ΑΒ"[e.officer] + ".", on_air: e => "Η Μονάδα " + (e.unit + 1) + " ειδοποιεί: " + e.places.join(", ") + ".", reached: e => (S === "flood" ? "Το νερό" : "Η φωτιά") + " έφτασε: " + e.place + ". " + (e.warned_before == null ? "Κανείς δεν είχε ειδοποιηθεί." : "Είχε ειδοποιηθεί " + Math.floor(e.warned_before / 60) + " λεπτά πριν.") },
+    proof: "Πόσο σωστή είναι η πρόβλεψη", saidFire: "Πυρκαγιά: πόσες φορές έφτασε όταν η πρόβλεψη έδινε", saidFlood: "Πλημμύρα: πόσες φορές έφτασε όταν έδινε", proofHow: "Δοκιμή σε 200 τυχαία γεγονότα, 5, 30 και 60 λεπτά μετά την επιβεβαίωση. Οι μπάρες δείχνουν πόσες φορές ο κίνδυνος έφτασε πράγματι στον τόπο. Νωρίτερα από την πιο νωρίς πρόβλεψη έφτασε καμία φορά στις 440 στη φωτιά και καμία στις 113 στην πλημμύρα. Στα πρώτα λεπτά της πλημμύρας η πρόβλεψη είναι ακόμη ασαφής.", real: "Η κοιλάδα, η φωτιά, η βροχή και οι μετρήσεις είναι επινοημένα. Η φωτιά της άσκησης μοιράζεται τη βασική φυσική με την πρόβλεψη, άρα οι αριθμοί δείχνουν ότι η μέθοδος στέκει, όχι ότι ισχύει για κάθε πραγματική κοιλάδα. Ξεχωριστή σελίδα δείχνει τη δοκιμή στο Μάτι το 2018 και στη Μάνδρα το 2017." },
+  en: { other: "Ελληνικά", title: "Drill: from first smoke to public alert", lead: "An invented valley, real software. The same code that runs in the portable unit is computing everything you see, now.", fire: "Wildfire", flood: "Flood", loading: "Loading the unit", start: "Start", go: "Continue", stop: "Pause", again: "Start over",
+    officers: "Two officers decide", sign: ["Officer A signs", "Officer B signs"], signed: ["A has signed", "B has signed"], noDraft: "The unit has nothing to suggest yet. It never warns anyone by itself.", sent: "The alert is on air. If another place is threatened, the unit will suggest a new one.", area: (r, k) => (k === "update" ? "New alert" : "Suggestion") + ", within " + r + " km.", early: "No settlement appears to be in danger yet.",
+    lanes: "How much time each place has", lanesHow: "Pale band: from the earliest to the latest forecast. Line inside it: most likely. Green bar: the time the alert won. Thick line: when it really arrived.", residents: "residents", chance: "chance", safe: "no threat", won: m => m + " minutes ahead", unwarned: "not warned", warned: "warned",
+    change: "Change the weather while it runs", wind: "Wind", from: "Blowing from", rain: "Rain at its peak", light: "Light another fire", aim: "Tap the map", satOn: "Cut Starlink", satOff: "Restore Starlink", beauf: "km/h", dirs: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+    unit: "What happened", desk: "On the 112 screen", phone: "On a phone in the valley", quiet: "No reports yet.", noAir: "No alert.", map: "Map of the valley with the fire or water, the forecast, the sensors and the settlements", hour: (n, s) => n + (s ? "h" : n === 1 ? " hour" : " hours"), sea: "Sea", m1: "Unit 1, Starlink", m2: "Unit 2",
+    say0: { wildfire: "A fire will start in the forest in five minutes. Press Start.", flood: "Heavy rain is coming to the mountains. Press Start." }, decide: "The drill has stopped for your decision: sign, or continue without an alert.", over: "End of the drill.", litNo: "Nothing burns there. Try the forest.", lit: "Another fire is burning.", broke: "Something broke. Press Start over.", noLoad: "The unit did not load. Reload the page. It needs a recent browser.",
+    e: { started: () => "Every sensor is quiet.", detected: e => "Alarm: " + sensor(e.sensor) + ".", confirmed: e => e.sensors + " sensors agree.", forecast: (e, c) => "In danger: " + nm(e.place) + " (" + e.chance + "%), " + (e.soonest <= e.at ? "any minute now." : "at the earliest at " + c(e.soonest) + "."), at_centre: e => "112 received: " + e.text, signed: e => "Officer " + "AB"[e.officer] + " signed.", on_air: e => "Unit " + (e.unit + 1) + " warns " + e.places.map(nm).join(", ") + ".", reached: e => (S === "flood" ? "The water" : "The fire") + " reached " + nm(e.place) + ". " + (e.warned_before == null ? "Nobody had been warned." : "It was warned " + Math.floor(e.warned_before / 60) + " minutes before.") },
+    proof: "How good is the forecast", saidFire: "Wildfire: how often it came when the forecast gave", saidFlood: "Flood: how often it came when it gave", proofHow: "Tested on 200 random events, 5, 30 and 60 minutes after confirmation. The bars show how often the danger really reached the place. It came before the earliest forecast never in 440 for fire and never in 113 for flood. In the first minutes of a flood the forecast is still vague.", real: "The valley, the fire, the rain and the readings are invented. The drill's fire shares its basic physics with the forecast, so these figures show that the method holds together, not that it is right about every real valley. A separate page shows the test on Mati in 2018 and Mandra in 2017." }
+};
+const EN = { "Άνω Χωριό": "Ano Chorio", "Ράχη": "Rachi", "Κάτω Χωριό": "Kato Chorio", "Κατασκήνωση": "Summer camp", "Παραλία": "Paralia" };
+const sensor = s => s.replace("Δάσος", "Forest").replace("Βροχόμετρο Βουνό", "Mountain rain gauge").replace("Βροχόμετρο Πλαγιά", "Hillside rain gauge").replace("Άνω γέφυρα", "Upper bridge").replace("Κάτω γέφυρα", "Lower bridge");
+let L = "el", S = "wildfire", V = null, ground = null, playing = false, note = "", ready = false, aim = false, speed = 180, seed = 1, worker = null, zoneKey = "", smoke = [];
+const begun = (() => { const d = new Date(); d.setHours(14, 0, 0, 0); return d.getTime() / 1000; })();
+const nm = p => L === "en" ? EN[p] || p : p;
+const clock = s => { const d = new Date((begun + s) * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const send = m => worker?.postMessage(m);
+const W = 240, H = 160, K = 4, SPAN = 4 * 3600;
+
+// ---- map ----
+const layer = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+const base = layer(W * K, H * K), now = layer(W, H), zones = layer(W * K, H * K), c = $("c");
+function relief(z, fuel) {
+  const x = base.getContext("2d"), im = x.createImageData(W * K, H * K), d = im.data;
+  const col = [[222, 213, 196], [151, 158, 99], [72, 108, 70], [214, 195, 138], [176, 183, 117]];
+  const at = (a, px, py) => { // blend between cell middles
+    const gx = Math.max(0, Math.min(W - 1.001, px / K - .5)), gy = Math.max(0, Math.min(H - 1.001, py / K - .5)), i = gx | 0, j = gy | 0, u = gx - i, v = gy - j;
+    return (a[j * W + i] * (1 - u) + a[j * W + i + 1] * u) * (1 - v) + (a[(j + 1) * W + i] * (1 - u) + a[(j + 1) * W + i + 1] * u) * v;
+  };
+  for (let py = 0; py < H * K; py++) for (let px = 0; px < W * K; px++) {
+    const n = Math.sin(px * 12.9898 + py * 78.233) * 43758.5453, r = n - Math.floor(n), o = ((H * K - 1 - py) * W * K + px) * 4, h = at(z, px, py);
+    let rgb;
+    if (h < .35) { const s = Math.min(1, py / 90); rgb = [64 + 46 * s, 128 + 40 * s, 148 + 30 * s]; }
+    else {
+      const jx = Math.max(0, Math.min(W - 1, ((px + (r - .5) * 7) / K) | 0)), jy = Math.max(0, Math.min(H - 1, ((py + (r * 7 % 1 - .5) * 7) / K) | 0));
+      const f = fuel[jy * W + jx], a = col[f], lit = Math.max(.58, Math.min(1.4, 1 + ((at(z, px + 3, py) - at(z, px - 3, py)) - (at(z, px, py + 3) - at(z, px, py - 3))) * .0125)), g = 1 + (r - .5) * (f === 2 ? .3 : .08);
+      rgb = a.map(v => v * lit * g);
+    }
+    d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+}
+function paintNow() {
+  const x = now.getContext("2d"), im = x.createImageData(W, H), d = im.data;
+  for (let i = 0; i < W * H; i++) {
+    const o = ((H - 1 - (i / W | 0)) * W + i % W) * 4, g = ground[i], v = g === 1 ? [255, 120 + (i * 37 % 90), 20, 255] : g === 2 ? [42, 32, 28, 215] : g === 3 ? [36, 112, 158, 235] : null;
+    if (v) d.set(v, o);
+  }
+  x.putImageData(im, 0, 0);
+}
+/** Contours of the forecast: soft mask, then only its edge. */
+let labels = [];
+function paintZones(f) {
+  const x = zones.getContext("2d"); x.clearRect(0, 0, W * K, H * K); labels = [];
+  if (!f) return;
+  const m = layer(W, H), mx = m.getContext("2d"), big = layer(W * K, H * K), bx = big.getContext("2d", { willReadFrequently: true }), out = x.createImageData(W * K, H * K);
+  const tint = f.hazard === "flood" ? [20, 70, 130] : [150, 20, 0];
+  for (const q of f.zones) {
+    if (!q.within_min || !q.cells.length) continue;
+    mx.clearRect(0, 0, W, H); mx.fillStyle = "#000";
+    for (const [r, a, b] of q.cells) mx.fillRect(a, H - 1 - r, b - a + 1, 1);
+    bx.clearRect(0, 0, W * K, H * K); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = "high"; bx.filter = "blur(4px)"; bx.drawImage(m, 0, 0, W * K, H * K); bx.filter = "none";
+    const a = bx.getImageData(0, 0, W * K, H * K).data, wide = 46 - q.within_min / 8; let low = [0, 0], left = [W * K, 0];
+    for (let i = 3; i < a.length; i += 4) {
+      const e = Math.abs(a[i] - 128), p = i >> 2;
+      if (e < wide) { out.data.set([255, 255, 255, 255 - Math.max(0, e - wide + 16) * 15], i - 3); const y = p / (W * K) | 0, x0 = p % (W * K); if (y > low[1]) low = [x0, y]; if (x0 < left[0]) left = [x0, y]; }
+      else if (a[i] > 128 && out.data[i] < 120) { out.data.set(tint, i - 3); out.data[i] = Math.min(118, out.data[i] + 34); }
+    }
+    labels.push([low, left, q.within_min / 60]);
+  }
+  x.putImageData(out, 0, 0);
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function draw(t = 0) {
+  const box = c.parentElement.clientWidth, r = Math.min(devicePixelRatio || 1, 2), w = Math.round(box * r), h = Math.round(box * 2 / 3 * r);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const x = c.getContext("2d"), k = w / 12000, X = m => m * k, Y = m => h - m * k, fs = Math.max(12, Math.min(16, box / 48)) * r;
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(base, 0, 0, w, h);
+  if (!V) return;
+  const g = V.units[1].forecast.grid, P = a => [(a[1] - g.corner[1]) / g.step[1] * 50, (a[0] - g.corner[0]) / g.step[0] * 50], E = p => P([p.lat_e6 / 1e6, p.lon_e6 / 1e6]);
+  const text = (s, px, py, o = {}) => { x.font = (o.w || 600) + " " + (o.s || 1) * fs + "px Commissioner, sans-serif"; x.textAlign = o.a || "center"; x.lineWidth = fs / 3.4; x.lineJoin = "round"; x.strokeStyle = o.h || "rgba(255,255,255,.92)"; x.strokeText(s, px, py); x.fillStyle = o.c || "#0c2a30"; x.fillText(s, px, py); };
+  // river
+  x.beginPath(); V.units[1].forecast.river.forEach((p, i) => { const [a, b] = E(p); i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b)); }); x.strokeStyle = "#2f7fa3"; x.lineWidth = 2.4 * r; x.lineJoin = "round"; x.stroke();
+  x.drawImage(zones, 0, 0, w, h); x.drawImage(now, 0, 0, w, h);
+  // smoke drifts with the wind
+  if (S === "wildfire" && !still.matches) for (const s of smoke) { const a = (t / 1000 + s[2]) % 6, q = (270 - V.wind.from) * Math.PI / 180, far = a * 130; x.fillStyle = "rgba(70,66,64," + .2 * (1 - a / 6) + ")"; x.beginPath(); x.arc(X(s[0] + far * Math.cos(q)), Y(s[1] + far * Math.sin(q)), X(70 + a * 60), 0, 7); x.fill(); }
+  // the units, the mesh between them, and their cells while they warn
+  const u = V.units.map(n => E(n.position));
+  x.setLineDash([7 * r, 6 * r]); x.strokeStyle = "rgba(12,42,48,.8)"; x.lineWidth = 2 * r; x.beginPath(); x.moveTo(X(u[0][0]), Y(u[0][1])); x.lineTo(X(u[1][0]), Y(u[1][1])); x.stroke(); x.setLineDash([]);
+  V.units.forEach((n, i) => {
+    const [a, b] = u[i];
+    if (n.on_air.length) for (let j = 0; j < 3; j++) { const q = still.matches ? (j + 1) / 3 : (t / 3000 + j / 3) % 1; x.strokeStyle = "rgba(255,255,255," + (still.matches ? .5 : .9 * (1 - q)) + ")"; x.lineWidth = 3 * r; x.beginPath(); x.arc(X(a), Y(b), X(5000 * q), 0, 7); x.stroke(); }
+    const s = 7 * r; x.fillStyle = "#0e5561"; x.strokeStyle = "#fff"; x.lineWidth = 2 * r; x.beginPath(); x.moveTo(X(a), Y(b) - 2.6 * s); x.lineTo(X(a) + s, Y(b) + s * .8); x.lineTo(X(a) - s, Y(b) + s * .8); x.closePath(); x.stroke(); x.fill();
+  });
+  if (box > 560) text(T[L].m2, X(u[1][0]) + 12 * r, Y(u[1][1]), { a: "left" });
+  if (box > 560) text(T[L].m1 + (V.satellite ? "" : " ✕"), X(u[0][0]) + 12 * r, Y(u[0][1]) - 8 * r, { a: "left", c: V.satellite ? "#0c2a30" : "#cf3504" });
+  for (const s of V.units[1].sensors.list) { const [a, b] = E(s.position), q = (s.level === "warning" ? 7 : 4.5) * r; x.beginPath(); x.rect(X(a) - q, Y(b) - q, 2 * q, 2 * q); x.fillStyle = s.silent ? "#3a2f2b" : s.level === "warning" ? "#ff3d00" : s.level === "watch" ? "#ffc53d" : "#fff"; x.fill(); x.strokeStyle = s.level === "warning" ? "#fff" : "#0c2a30"; x.lineWidth = 1.6 * r; x.stroke(); }
+  for (const p of V.places) { const [a, b] = P(p.at), bad = p.fate.reached != null; x.beginPath(); x.arc(X(a), Y(b), 5.5 * r, 0, 7); x.fillStyle = bad ? "#cf3504" : p.fate.warned != null ? "#0e5561" : "#fff"; x.fill(); x.strokeStyle = "#0c2a30"; x.lineWidth = 2 * r; x.stroke(); text(nm(p.name), X(a), Y(b) + 9 * r + fs, { w: 800, s: 1.08, c: bad ? "#b92e00" : "#0c2a30" }); }
+  const used = [];
+  for (const [low, left, n] of labels) {
+    const at = ([a, b]) => [Math.max(3 * fs, Math.min(w - 3 * fs, a / (W * K) * w)), Math.min(h - 4 * r, b / (H * K) * h + fs * .4)], free = q => used.every(u => Math.abs(u[0] - q[0]) > 5 * fs || Math.abs(u[1] - q[1]) > 1.6 * fs);
+    const q = [at(low), at(left)].find(free); if (!q) continue;
+    used.push(q); text(T[L].hour(n, box < 560), q[0], q[1], { c: "#fff", h: "rgba(40,14,6,.8)" });
+  }
+  // wind
+  const q = (270 - V.wind.from) * Math.PI / 180, ax = w - 44 * r, ay = 44 * r, n = 22 * r; const z = box > 560 ? 1 : .6; x.save(); x.translate(ax, ay); x.scale(z, z); x.fillStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.arc(0, 0, 32 * r, 0, 7); x.fill(); x.rotate(-q); x.strokeStyle = x.fillStyle = "#0c2a30"; x.lineWidth = 3.4 * r; x.beginPath(); x.moveTo(-n, 0); x.lineTo(n * .5, 0); x.stroke(); x.beginPath(); x.moveTo(n, 0); x.lineTo(n * .2, -n * .45); x.lineTo(n * .2, n * .45); x.fill(); x.restore();
+  text(Math.round(V.wind.speed * 3.6) + " " + T[L].beauf, ax, ay + 32 * r * z + fs * 1.1);
+}
+function frame(t) { draw(t); if (!still.matches) requestAnimationFrame(frame); }
+
+// ---- words and lanes ----
+const keep = {}; const put = (id, h) => { if (keep[id] !== h) { keep[id] = h; $(id).innerHTML = h; } };
+function words() {
+  const t = T[L]; document.documentElement.lang = L; document.title = L === "el" ? "Άσκηση πυρκαγιάς και πλημμύρας" : "Wildfire and flood drill";
+  document.querySelectorAll("[data-t]").forEach(e => { if (e.id !== "play") e.textContent = t[e.dataset.t]; });
+  $("lang").textContent = t.other; c.setAttribute("aria-label", t.map);
+  $("speeds").innerHTML = [60, 180, 500].map(s => `<button data-s="${s}" aria-pressed="${s === speed}">${s}×</button>`).join("");
+  const q = (id, a) => $(id).innerHTML = a.map(([n, hit, all]) => `<div class="bar"><span>${n}</span><span><i style="width:${hit / all * 100}%"></i></span><b>${hit}/${all}</b></div>`).join("");
+  q("qf", [["&lt;10%", 0, 308], ["10–50%", 21, 156], ["50–90%", 160, 190], ["&gt;90%", 281, 281]]); q("qw", [["&lt;10%", 25, 1236], ["10–50%", 35, 121], ["50–90%", 66, 93], ["&gt;90%", 48, 50]]);
+  $("ow").textContent = Math.round($("wind").value * 3.6) + " " + t.beauf; $("od").textContent = t.dirs[Math.round($("dir").value / 45) % 8] + ", " + $("dir").value + "°"; $("or").textContent = $("rain").value + (L === "el" ? " χιλ./ώ" : " mm/h");
+}
+function show() {
+  const t = T[L];
+  $("play").textContent = playing ? t.stop : V && V.at ? t.go : t.start;
+  $("light").textContent = aim ? t.aim : t.light; $("light").setAttribute("aria-pressed", aim); $("light").hidden = S === "flood"; $("map").classList.toggle("aim", aim);
+  $("lr").hidden = S !== "flood"; $("lw").hidden = $("ld").hidden = S === "flood";
+  if (!V) return;
+  const at = V.at, f = V.units[1].forecast.list.slice().sort((a, b) => b.made - a.made)[0], ev = V.events;
+  $("clock").textContent = clock(at); $("since").textContent = "+" + Math.floor(at / 3600) + ":" + String(Math.floor(at / 60) % 60).padStart(2, "0");
+  $("sat").textContent = V.satellite ? t.satOn : t.satOff; $("play").disabled = at >= SPAN;
+  const told = e => t.e[e.what.kind]({ ...e.what, at: e.at }, clock), main = ev.filter(e => e.what.kind !== "at_centre"), lastE = main[main.length - 1];
+  $("say").textContent = note || (at === 0 ? t.say0[S] : at >= SPAN ? t.over : told(lastE));
+  const d = V.draft, sg = d ? d.signed : [false, false], named = d && d.alert.text;
+  $("sign").classList.toggle("go", !!named);
+  put("draft", !d ? (V.sent ? t.sent : t.noDraft) : esc(t.area((d.alert.radius_m / 1000).toFixed(1).replace(".", L === "el" ? "," : "."), d.alert.kind)) + " " + (named ? esc(L === "el" ? d.alert.text : "In danger: " + f.risks.filter(r => r.chance >= 30).map(r => nm(r.place)).join(", ") + ".") : t.early));
+  [0, 1].forEach(i => { const b = $("o" + i); b.disabled = !d || sg[i]; b.textContent = sg[i] ? t.signed[i] : t.sign[i]; b.classList.toggle("on", sg[i]); });
+  // lanes
+  const pc = s => Math.max(0, Math.min(100, s / SPAN * 100)).toFixed(2), rel = s => s - begun;
+  put("axis", [0, 1, 2, 3, 4].map(h => `<span style="left:${h * 25}%${h === 4 ? ";transform:translateX(-100%)" : h ? "" : ";transform:none"}">${clock(h * 3600)}</span>`).join(""));
+  put("rows", V.places.map(p => {
+    const r = f && f.risks.find(q => q.place === p.name), { warned: w, reached: e } = p.fate; let lane = "";
+    if (r && e == null) { const a = Math.max(at, rel(r.soonest)), b = r.latest ? rel(r.latest) : SPAN; if (b > a) lane += `<i style="left:${pc(a)}%;width:${pc(Math.min(b, SPAN) - a)}%"></i>`; if (r.likely && rel(r.likely) > at && rel(r.likely) < SPAN) lane += `<u style="left:${pc(rel(r.likely))}%"></u>`; }
+    if (w != null && (e != null || (r && r.chance >= 30))) { const to = e ?? at, m = Math.floor((to - w) / 60); if (to > w) lane += `<em style="left:${pc(w)}%;width:${pc(to - w)}%">${e != null ? t.won(m) : ""}</em>`; }
+    if (e != null) lane += `<b style="left:${pc(e)}%"></b>`;
+    const say = e != null ? (w == null || w > e ? `<span class="hot">${t.unwarned}</span>` : t.won(Math.floor((e - w) / 60))) : r && r.chance >= 10 ? `<span class="${r.chance >= 30 ? "hot" : ""}">${t.chance} ${r.chance}%</span>` : t.safe;
+    return `<div class="row"><div><strong>${esc(nm(p.name))}</strong><span class="small">${p.people.toLocaleString(L)} ${t.residents} · ${say}</span></div><div class="lane">${lane}<s style="left:${pc(at)}%"></s></div></div>`;
+  }).join(""));
+  put("log", main.slice().reverse().map(e => `<li><time>${clock(e.at)}</time><span class="${/forecast|reached/.test(e.what.kind) ? "big" : ""}">${esc(told(e))}</span></li>`).join(""));
+  const rep = V.desk.reports.slice().sort((a, b) => b.received - a.received);
+  put("desk", rep.map(r => `<li><time>${clock(rel(r.received))}</time><span class="${r.priority === "P1" ? "big" : ""}">${esc(r.text)}</span></li>`).join("") || `<li><span></span><span>${t.quiet}</span></li>`);
+  const air = V.units[1].on_air[0] || V.units[0].on_air[0];
+  put("phone", `<b>${clock(at)}</b>` + (air ? `<p><strong>${L === "el" ? "Δοκιμαστική ειδοποίηση 112" : "112 test alert"}</strong>${esc(air[L])}</p>` : `<span style="text-align:center">${t.noAir}</span>`));
+  const key = f ? f.detection + "/" + f.made : ""; if (key !== zoneKey) { zoneKey = key; paintZones(f); }
+  if (still.matches) draw();
+}
+
+// ---- running ----
+function restart(next) {
+  if (next !== S) { S = next; }
+  note = ""; aim = false; V = null; zoneKey = "-"; smoke = [];
+  $("wildfire").setAttribute("aria-pressed", S === "wildfire"); $("flood").setAttribute("aria-pressed", S === "flood");
+  $("wind").value = 11; $("dir").value = 10; $("rain").value = 92; words(); show();
+  send({ start: { scenario: S, seed: seed++, begun } });
+}
+function hear({ data: m }) {
+  if (m.heights) { relief(m.heights, m.fuel); $("load").hidden = true; ready = true; for (const b of ["play", "again"]) $(b).disabled = false; }
+  if (m.view) { V = JSON.parse(m.view); ground = m.ground; paintNow(); const lit = []; ground.forEach((g, i) => { if (g === 1) lit.push(i); }); smoke = lit.filter((_, i) => i % Math.ceil(lit.length / 42) === 0).map((i, n) => [(i % W + .5) * 50, ((i / W | 0) + .5) * 50, n * 1.7 % 6]); }
+  if (m.playing != null) { playing = m.playing; if (playing) note = ""; }
+  if (m.asks) note = T[L].decide;
+  if (m.lit != null) note = m.lit ? T[L].lit : T[L].litNo;
+  if (m.error) note = T[L].broke;
+  show();
+}
+async function load() {
+  // The size is known here, because the server does not send it.
+  const size = CORE_SIZE, r = await fetch("core.json"), parts = []; let got = 0;
+  if (!r.ok) throw new Error("core " + r.status);
+  const s = r.body.getReader();
+  for (;;) { const { done, value } = await s.read(); if (done) break; parts.push(value); got += value.length; $("load").lastElementChild.style.width = Math.min(100, got / size * 100) + "%"; }
+  const packed = Uint8Array.from(atob(JSON.parse(await new Blob(parts).text())[0]), a => a.charCodeAt(0));
+  const core = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const code = await Promise.all(["drill.js", "worker.js"].map(n => fetch(n).then(f => f.text())));
+  worker = new Worker(URL.createObjectURL(new Blob(code, { type: "text/javascript" })));
+  worker.onmessage = hear; worker.onerror = () => { note = T[L].broke; show(); };
+  send({ speed }); worker.postMessage({ core, start: { scenario: S, seed: seed++, begun } }, [core]);
+}
+$("play").onclick = () => { note = ""; send({ play: !playing }); };
+$("again").onclick = () => restart(S); $("wildfire").onclick = () => restart("wildfire"); $("flood").onclick = () => restart("flood");
+$("lang").onclick = () => { L = L === "el" ? "en" : "el"; note = ""; for (const k in keep) delete keep[k]; words(); show(); };
+$("speeds").onclick = e => { const s = +e.target.dataset.s; if (s) { speed = s; send({ speed }); words(); } };
+[0, 1].forEach(i => $("o" + i).onclick = () => { send({ sign: i }); if (V?.draft?.signed[1 - i]) { note = ""; send({ play: true }); } });
+for (const id of ["wind", "dir", "rain"]) $(id).oninput = () => { words(); send(id === "rain" ? { rain: +$(id).value } : { wind: [+$("wind").value, +$("dir").value] }); };
+$("sat").onclick = () => send({ satellite: !V.satellite });
+$("light").onclick = () => { aim = !aim; if (aim) $("map").scrollIntoView({ block: "nearest" }); show(); };
+c.onclick = e => { if (!aim) return; const b = c.getBoundingClientRect(); aim = false; send({ ignite: [(e.clientX - b.left) / b.width * 12000, (1 - (e.clientY - b.top) / b.height) * 8000] }); };
+document.addEventListener("keydown", e => { if (e.key === " " && ready && !/BUTTON|INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); $("play").click(); } });
+words(); show(); const mapRo = new ResizeObserver(() => draw()); mapRo.observe($("map")); requestAnimationFrame(frame); document.fonts?.ready.then(() => draw());
+load().catch(e => { console.error(e); $("load").firstElementChild.textContent = T[L].noLoad; });
+}
+</script></body></html>

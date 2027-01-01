@@ -1,0 +1,14 @@
+# The transmitter. Never enable this unit: the operator switches it on from the
+# console, and it stops with the unit's own program.
+[Unit]
+Description=Responder 5G base station
+After=phryktoria-5g@amf.service
+Requires=phryktoria-5g@amf.service
+BindsTo=phryktoria.service
+
+[Service]
+ExecStart=/opt/ocudu/bin/gnb -c /etc/phryktoria/cell5g/gnb.yaml -c /etc/phryktoria/cell5g/radio.yaml
+LimitRTPRIO=99
+LimitMEMLOCK=infinity
+Restart=on-failure
+RestartSec=5

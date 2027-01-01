@@ -1,0 +1,126 @@
+{
+ "name": "Tubbs Fire, Santa Rosa, California, 8 October 2017 (measured winds)",
+ "height": "../tubbs-2017/height.asc",
+ "fuel": "../tubbs-2017/fuel.asc",
+ "places": [
+  {
+   "name": "Towards Porter Creek Road, 6.7 km",
+   "at": [
+    38.55659,
+    -122.66676
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Fountaingrove",
+   "at": [
+    38.488,
+    -122.712
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Larkfield-Wikiup",
+   "at": [
+    38.512,
+    -122.75
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Highway 101, Mendocino Avenue",
+   "at": [
+    38.4775,
+    -122.7335
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Coffey Park",
+   "at": [
+    38.478,
+    -122.7515
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Fulton",
+   "at": [
+    38.4946,
+    -122.77
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Calistoga",
+   "at": [
+    38.5788,
+    -122.5797
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Windsor",
+   "at": [
+    38.5471,
+    -122.8164
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "Centre of Santa Rosa",
+   "at": [
+    38.4404,
+    -122.7141
+   ],
+   "people": 0,
+   "radius_m": 50
+  },
+  {
+   "name": "St Helena",
+   "at": [
+    38.5052,
+    -122.4703
+   ],
+   "people": 0,
+   "radius_m": 50
+  }
+ ],
+ "wind": [
+  {
+   "sensor": "RSAC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.4789,
+    -122.7119
+   ]
+  },
+  {
+   "sensor": "HWKC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.73143,
+    -122.8327
+   ]
+  },
+  {
+   "sensor": "ATLC1",
+   "speed": "wind_speed",
+   "from": "wind_direction",
+   "at": [
+    38.4747,
+    -122.2647
+   ]
+  }
+ ]
+}

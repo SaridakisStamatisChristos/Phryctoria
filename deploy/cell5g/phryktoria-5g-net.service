@@ -1,0 +1,11 @@
+[Unit]
+Description=Responder 5G network device and firewall
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/phryktoria/deploy/cell5g/net.sh 10.45.0.1/16 8081
+
+[Install]
+WantedBy=multi-user.target

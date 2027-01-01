@@ -1,0 +1,18 @@
+[
+  { "id": "a840410000000001", "name": "Δάσος Β1", "hazard": "wildfire", "at": [39.081, 22.931],
+    "rules": [ { "field": "co", "unit": "ppm", "test": "above", "watch": 3, "warning": 8 } ] },
+  { "id": "a840410000000002", "name": "Δάσος Β2", "hazard": "wildfire", "at": [39.086, 22.939],
+    "rules": [ { "field": "co", "unit": "ppm", "test": "above", "watch": 3, "warning": 8 } ] },
+  { "id": "a840410000000011", "name": "Γέφυρα", "hazard": "flood", "at": [39.049, 22.962],
+    "rules": [ { "field": "distance", "unit": "m", "test": "below", "watch": 1.8, "warning": 1.0 },
+               { "field": "distance", "unit": "m", "test": "fall_per_hour", "watch": 0.3, "warning": 0.6 } ] },
+  { "id": "a840410000000021", "name": "Σχολείο", "hazard": "earthquake", "at": [39.052, 22.955],
+    "rules": [ { "field": "pga", "unit": "g", "test": "above", "watch": 0.02, "warning": 0.1, "readings": 1 } ] },
+  { "id": "a840410000000022", "name": "Δημαρχείο", "hazard": "earthquake", "at": [39.061, 22.982],
+    "rules": [ { "field": "pga", "unit": "g", "test": "above", "watch": 0.02, "warning": 0.1, "readings": 1 } ] },
+  { "id": "a840410000000031", "name": "Μετεωρολογικός ιστού", "hazard": "storm", "at": [39.052, 22.955],
+    "rules": [ { "field": "wind_gust", "unit": "m/s", "test": "above", "watch": 17, "warning": 25 },
+               { "field": "rain_rate", "unit": "mm/h", "test": "above", "watch": 20, "warning": 50 } ] },
+  { "id": "a840410000000041", "name": "Βιοτεχνία", "hazard": "industrial", "at": [39.043, 22.971],
+    "rules": [ { "field": "cl2", "unit": "ppm", "test": "above", "watch": 0.5, "warning": 1 } ] }
+]

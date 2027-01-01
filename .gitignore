@@ -1,0 +1,12 @@
+target/
+keys/
+/data-*/
+/unit*/
+/centre/
+_site/
+# Collected by a project without a licence. See data/README.md.
+/data/mati-2018/height.asc
+/data/mati-2018/fuel.asc
+*.key
+*.token
+web-drill/dist/

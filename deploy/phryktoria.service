@@ -1,0 +1,45 @@
+[Unit]
+Description=Phryktoria field unit
+After=network-online.target phryktoria-5g-net.service
+Wants=network-online.target
+# Never give up, however often it fails.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+# The program reports every 10 seconds while none of its jobs hangs.
+WatchdogSec=45
+# Reading and repairing a large database takes longer than usual.
+TimeoutStartSec=300
+Restart=always
+RestartSec=2
+# OPTIONS holds the arguments of `phryktoria serve`.
+EnvironmentFile=/etc/phryktoria/unit.env
+ExecStart=/usr/local/bin/phryktoria serve $OPTIONS
+User=phryktoria
+StateDirectory=phryktoria
+LimitNOFILE=4096
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

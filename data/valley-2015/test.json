@@ -1,0 +1,67 @@
+{
+ "day": 1442041200,
+ "wind": [
+  8.05,
+  270.0
+ ],
+ "cases": [
+  {
+   "at": "13:35",
+   "seen": "13:24",
+   "from": [
+    38.857,
+    -122.782
+   ],
+   "within_m": 1000,
+   "reached": {
+    "Hoberg's": "15:00",
+    "Boggs Mountain helicopter base": "15:26"
+   },
+   "not_reached": [
+    "Kelseyville",
+    "Lower Lake",
+    "Clearlake",
+    "Calistoga"
+   ]
+  },
+  {
+   "at": "15:05",
+   "seen": "15:00",
+   "from": [
+    38.8427,
+    -122.7235
+   ],
+   "within_m": 500,
+   "reached": {
+    "Boggs Mountain helicopter base": "15:26",
+    "Harbin Hot Springs": "16:41",
+    "Anderson Springs": "17:30"
+   },
+   "not_reached": [
+    "Kelseyville",
+    "Lower Lake",
+    "Clearlake",
+    "Calistoga"
+   ]
+  },
+  {
+   "at": "16:45",
+   "seen": "16:41",
+   "from": [
+    38.788,
+    -122.6536
+   ],
+   "within_m": 500,
+   "reached": {
+    "Anderson Springs": "17:30",
+    "Hidden Valley Lake": "18:07"
+   },
+   "not_reached": [
+    "Kelseyville",
+    "Lower Lake",
+    "Clearlake",
+    "Calistoga"
+   ]
+  }
+ ]
+}
