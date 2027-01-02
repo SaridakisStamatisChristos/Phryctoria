@@ -8,8 +8,12 @@ const ESC_ESC: u8 = 0xDD;
 
 /// One frame for the modem to send on its first channel.
 pub fn encode(frame: &[u8]) -> Vec<u8> {
-    let mut out = vec![END, 0];
-    for b in frame {
+    command(0, frame)
+}
+/// A command of this kind, as RNode radios extend KISS.
+pub fn command(kind: u8, body: &[u8]) -> Vec<u8> {
+    let mut out = vec![END, kind];
+    for b in body {
         match *b {
             END => out.extend([ESC, ESC_END]),
             ESC => out.extend([ESC, ESC_ESC]),
@@ -31,13 +35,20 @@ pub struct Decoder {
 impl Decoder {
     const LONGEST: usize = 2048;
 
+    /// The next frame from the air. Everything else is skipped.
     pub fn push(&mut self, b: u8) -> Option<Vec<u8>> {
+        // The first byte names the channel and the kind: 0 means data.
+        self.next(b)
+            .filter(|(kind, _)| kind & 0x0F == 0)
+            .map(|(_, f)| f)
+    }
+    /// The next answer of any kind, with the byte that names it.
+    pub fn next(&mut self, b: u8) -> Option<(u8, Vec<u8>)> {
         if b == END {
             let good = !self.bad && !self.escaped;
             (self.escaped, self.bad) = (false, false);
             let f = std::mem::take(&mut self.buf);
-            // The first byte names the channel and the kind: 0 means data.
-            return (good && f.len() > 1 && f[0] & 0x0F == 0).then(|| f[1..].to_vec());
+            return (good && f.len() > 1).then(|| (f[0], f[1..].to_vec()));
         }
         let b = match (self.escaped, b) {
             (false, ESC) => {

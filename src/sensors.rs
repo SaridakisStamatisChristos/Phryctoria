@@ -106,6 +106,17 @@ pub enum SensorError {
 }
 
 impl Rule {
+    /// Nature alone reaches 0.2 µSv/h, and a thousandfold slip between micro and
+    /// nano would either cry wolf for ever or never warn at all.
+    fn is_dose_rate(&self) -> bool {
+        // The sign for micro has two forms that look the same.
+        let scale = match self.unit.replace('\u{3bc}', "\u{b5}").as_str() {
+            "\u{b5}Sv/h" | "uSv/h" => 1.0,
+            "nSv/h" => 1000.0,
+            _ => return false,
+        };
+        self.test == Test::Above && self.watch > 0.2 * scale && self.warning <= 1000.0 * scale
+    }
     /// Order values so that a larger number is always worse.
     fn sign(&self) -> f64 {
         if self.test == Test::Below {
@@ -130,7 +141,7 @@ impl Rule {
 fn reach_m(h: Hazard) -> f64 {
     match h {
         Hazard::Wildfire | Hazard::Industrial | Hazard::Other => 3_000.0,
-        Hazard::Flood | Hazard::Storm => 20_000.0,
+        Hazard::Flood | Hazard::Storm | Hazard::Radiation => 20_000.0,
         Hazard::Earthquake => 50_000.0,
     }
 }
@@ -143,6 +154,7 @@ fn suggestion(h: Hazard) -> (u32, u16) {
         Hazard::Earthquake => (20_000, 104),
         Hazard::Storm => (10_000, 102),
         Hazard::Industrial => (1_500, 102),
+        Hazard::Radiation => (10_000, 106),
         Hazard::Other => (1_000, 102),
     }
 }
@@ -417,6 +429,9 @@ impl Sensors {
                 {
                     return bad("the warning limit must be worse than the watch limit");
                 }
+            }
+            if s.hazard == Hazard::Radiation && !s.rules.iter().all(Rule::is_dose_rate) {
+                return bad("radiation limits need the unit µSv/h or nSv/h, above 0.2 µSv/h");
             }
             let tracks = s.rules.iter().map(|_| Track::default()).collect();
             out.list.push(Station {
@@ -788,6 +803,7 @@ impl Detection {
             Hazard::Flood => "Πλημμύρα",
             Hazard::Storm => "Καταιγίδα",
             Hazard::Industrial => "Αέρια",
+            Hazard::Radiation => "Ραδιενέργεια",
             Hazard::Other => "Κίνδυνος",
         };
         let way = match (self.place(), self.views.first()) {

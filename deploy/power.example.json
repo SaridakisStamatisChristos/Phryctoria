@@ -1,0 +1,40 @@
+{
+ "battery_wh": 2500,
+ "reserve": 10,
+ "meters": [
+  "vedirect=/dev/serial/by-id/usb-SmartShunt",
+  "vedirect=/dev/serial/by-id/usb-SmartSolar"
+ ],
+ "loads": [
+  {
+   "name": "Υπολογιστής και Wi-Fi",
+   "watts": 35
+  },
+  {
+   "name": "Starlink",
+   "watts": 75,
+   "off_below": 30,
+   "switch": "/usr/local/bin/starlink-power",
+   "link": "satellite_broadband"
+  },
+  {
+   "name": "Κάμερες",
+   "watts": 25,
+   "off_below": 40,
+   "switch": "/usr/local/bin/camera-power"
+  },
+  {
+   "name": "5G διασωστών",
+   "watts": 120,
+   "off_below": 50,
+   "cell5g": true
+  }
+ ],
+ "generator": {
+  "switch": "/usr/local/bin/generator",
+  "automatic": false,
+  "start_below": 25,
+  "stop_above": 80,
+  "longest_h": 8
+ }
+}

@@ -205,6 +205,9 @@ pub fn import(xml: &str, short: Option<&str>, now: Time) -> Result<Alert, CapErr
         () if has(&["quake", "σεισμ"]) => Hazard::Earthquake,
         () if has(&["flood", "πλημμ"]) => Hazard::Flood,
         () if has(&["storm", "καταιγ", "κακοκαιρ"]) => Hazard::Storm,
+        () if has(&["radiolog", "radiation", "nuclear", "ραδιεν", "πυρηνικ"]) => {
+            Hazard::Radiation
+        }
         () if has(&["industrial", "chemical", "βιομηχ", "χημικ"]) => Hazard::Industrial,
         () => Hazard::Other,
     };
@@ -213,6 +216,7 @@ pub fn import(xml: &str, short: Option<&str>, now: Time) -> Result<Alert, CapErr
         (_, Hazard::Wildfire) if raw.get("responseType") == Some("Evacuate") => 101,
         (_, Hazard::Flood) => 103,
         (_, Hazard::Earthquake) => 104,
+        (_, Hazard::Radiation) => 106,
         _ if raw.get("responseType") == Some("Shelter") => 102,
         _ => 0,
     };

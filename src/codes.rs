@@ -34,6 +34,11 @@ pub const INSTRUCTIONS: &[Instruction] = &[
         en: "Go to the assembly point.",
     },
     Instruction {
+        code: 106,
+        el: "Μπείτε αμέσως σε κτίριο και μείνετε μέσα. Κλείστε πόρτες, παράθυρα και εξαερισμό. Μην πάρετε δισκία ιωδίου χωρίς οδηγία των αρχών.",
+        en: "Go inside a building now and stay there. Close doors, windows and ventilation. Take no iodine tablets unless the authorities tell you to.",
+    },
+    Instruction {
         code: 199,
         el: "Ο συναγερμός έληξε.",
         en: "The alert is over.",

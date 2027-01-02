@@ -17,5 +17,7 @@
     "rules": [ { "field": "wind_gust", "unit": "m/s", "test": "above", "watch": 17, "warning": 25 },
                { "field": "rain_rate", "unit": "mm/h", "test": "above", "watch": 20, "warning": 50 } ] },
   { "id": "a840410000000041", "name": "Βιοτεχνία", "hazard": "industrial", "at": [39.043, 22.971],
-    "rules": [ { "field": "cl2", "unit": "ppm", "test": "above", "watch": 0.5, "warning": 1 } ] }
+    "rules": [ { "field": "cl2", "unit": "ppm", "test": "above", "watch": 0.5, "warning": 1 } ] },
+  { "id": "a840410000000051", "name": "Ραδιενέργεια ανατολικά", "hazard": "radiation", "at": [39.052, 22.955],
+    "rules": [ { "field": "dose_rate", "unit": "µSv/h", "test": "above", "watch": 0.3, "warning": 1, "readings": 3 } ] }
 ]

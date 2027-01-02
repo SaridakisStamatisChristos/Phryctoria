@@ -43,6 +43,7 @@ pub mod keys;
 pub mod links;
 pub mod mesh;
 pub mod node;
+pub mod power;
 pub mod radio;
 pub mod random;
 pub mod region;

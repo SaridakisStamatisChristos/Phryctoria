@@ -15,6 +15,7 @@ jobs:
       - run: node simulator/test.js
       - run: cargo build --release --locked
       - run: python3 tests/drill_live.py
+      - run: python3 tests/energy_live.py
       - run: sudo apt-get install -y direwolf ffmpeg python3-numpy
       - run: /usr/bin/python3 tests/field_live.py
       - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install pyroute2==0.9.8

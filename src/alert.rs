@@ -40,7 +40,9 @@ macro_rules! byte_enum {
 pub(crate) use byte_enum;
 
 byte_enum!(Kind { New = 1, Update = 2, Cancel = 3, Test = 4 });
-byte_enum!(Hazard { Wildfire = 1, Earthquake = 2, Flood = 3, Storm = 4, Industrial = 5, Other = 6 });
+byte_enum!(Hazard { Wildfire = 1, Earthquake = 2, Flood = 3, Storm = 4, Industrial = 5, Other = 6,
+    /// Units before version 0.13 refuse an alert of this kind.
+    Radiation = 7 });
 byte_enum!(Severity { Advice = 1, Severe = 2, Extreme = 3 });
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -5,7 +5,10 @@ mod cameras;
 mod cell5g;
 mod drill;
 mod keys;
+mod lora;
+mod power;
 mod radio;
+mod serial;
 mod serve;
 mod web;
 
@@ -26,7 +29,7 @@ Set up
 
 Signed orders (printed as hex, to paste into a unit's console)
   phryktoria sign --key FILE [--key FILE] --at LAT,LON
-      --kind new|update|cancel|test    --refs ID       --hazard wildfire|earthquake|flood|storm|industrial|other
+      --kind new|update|cancel|test    --refs ID       --hazard wildfire|earthquake|flood|storm|industrial|radiation|other
       --severity advice|severe|extreme --radius METRES --hours N   --code N   --text TEXT
       A field alert needs two officers' keys.
   phryktoria cap FILE --key FILE [--text SHORT TEXT]
@@ -62,6 +65,10 @@ Run
       --sensors ADDR (127.0.0.1:8082)  Where the LoRaWAN server on this machine posts readings
       --battery-path DIR (/sys/class/power_supply)
       --mesh ADDR --peer ADDR ...      Carry mesh frames over UDP in place of LoRa
+      --lora rnode=DEVICE|rui3=DEVICE   Mesh frames over a LoRa radio on a serial port
+      --lora-mhz 869.525  --lora-dbm 14  --lora-spreading 9  --lora-khz 125
+      --lora-licensed-duty PERCENT     Leave the open bands, with this share of each hour
+      --power FILE                     Battery, panels, generator, and what goes off first
       --cameras FILE                   Cameras that look for smoke, heat or high water
       --smoke-model FILE               The trained network for smoke, an ONNX file
       --vhf sound=DEVICE|kiss=HOST:PORT   Mesh frames over a VHF or UHF voice radio: through a

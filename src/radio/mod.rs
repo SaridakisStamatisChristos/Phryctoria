@@ -1,9 +1,9 @@
-//! The VHF and UHF link: mesh frames over ordinary voice radios.
+//! Radios between units: LoRa modules, and ordinary VHF and UHF voice radios.
 //!
-//! It carries the same signed and sealed messages as the LoRa mesh, slowly but
-//! over tens of kilometres from a hill. Nothing here touches a device.
+//! All carry the same signed and sealed messages. Nothing here touches a device.
 
 pub mod ax25;
 pub mod kiss;
+pub mod lora;
 pub mod modem;
 mod rs;

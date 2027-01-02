@@ -2,7 +2,7 @@
 
 Software for a portable unit that carries official 112 alerts and SOS reports when mobile networks fail, and for the 112 side that receives them. Named after the ancient Greek chain of signal fires.
 
-**Status: demonstrator.** The software runs and is tested. It includes no LoRa or LTE radio driver, no connection to the real 112 platform and no certification for operational use.
+**Status: demonstrator.** The software runs and is tested. It includes no LTE radio driver, no connection to the real 112 platform and no certification for operational use.
 
 **[Open the pages](https://saridakisstamatischristos.github.io/Phryctoria/):** a wildfire and flood drill, the tests on real disasters, the SOS page with its console, and the coverage simulator.
 
@@ -153,6 +153,46 @@ What happens then:
 The 31 fires were run through this program (`examples/camera_check.rs`). The 61 series were counted with the same rule but another runtime, which gave the same picture for 28 of 31 fires and up to 13 pictures' difference for the rest. The early alarm came a single picture before the smoke was marked. The missed fire has only 13 pictures.
 
 This is **not an independent test**. The network may have been trained on some of these films, and we chose the limit of 0.3 on them. Nothing was tested in Greece, at night or on a real thermal camera: heat and water were tested on invented pictures. Limits need field trials.
+
+## LoRa between units
+
+```sh
+phryktoria serve ... --lora rui3=/dev/ttyUSB0     # a RAK3172 or another RUI3 module
+phryktoria serve ... --lora rnode=/dev/ttyACM0    # a board with the open RNode firmware
+```
+
+- **The two kinds do not hear each other**, so give all units of a group the same one. Frequency, spreading and bandwidth must match too.
+- **Usual setting:** 869.525 MHz, 14 dBm, spreading 9, 125 kHz. This part of the open band allows 500 mW and 10% of each hour. The program refuses more power or time than the band allows. What counts is the power after the antenna, so a strong antenna needs a lower `--lora-dbm`.
+- **A frequency from the State:** `--lora-mhz` with `--lora-licensed-duty PERCENT`.
+- A radio that restarts or is unplugged is set up again by itself. The console shows its state and lets an operator silence it.
+- RNode firmware is under the GPL and runs on the radio, apart from this program.
+
+These radios are for links between units. LoRaWAN sensors still report through a ChirpStack gateway.
+
+## Energy
+
+```sh
+phryktoria serve ... --power deploy/power.example.json
+```
+
+The unit reads Victron battery monitors and solar chargers (`vedirect=DEVICE`), or a whole system through a GX device (`gx=HOST:502`). The console then shows:
+
+- charge, sun and use, and **how many hours are left without sun**, down to a reserve of 10%;
+- each part that can be switched. It goes off below its own charge, `off_below`, so the least important goes first, and comes back ten points higher. An operator can hold it on or off;
+- the generator.
+
+Rules worth knowing:
+
+- **The only way to 112 stays on longer:** a part with a `link`, such as Starlink, holds on until half its usual limit while no other link works.
+- **If the meter falls silent, nothing is switched.**
+- **The generator starts only by hand** unless the file says `"automatic": true`. Exhaust gas kills, and a machine can start under someone's hands, so set this only for one that stands outside, and choose "Off" before anyone works on it. It stops when the battery is full, when it does not charge within five minutes, or after eight hours.
+- A switch is any program, called with `on` or `off`, for example one that works a relay.
+
+## Radiation
+
+A detector is an entry in the sensor list with `"hazard": "radiation"`. It must report the dose rate in µSv/h or nSv/h; a bare count is refused, as are limits that look a thousandfold wrong. The samples are 0.3 µSv/h for "watch" and 1 µSv/h for "warning"; nature gives 0.05 to 0.2, more in rain. **The Greek Atomic Energy Commission must set the real limits**, and the text for the public, which says to go inside and to take no iodine unless told.
+
+A cheap detector can show too little, or zero, in a very strong field. Do not read silence as safety.
 
 ## VHF and UHF
 
@@ -372,6 +412,8 @@ The danger came before the earliest time given in 0 of 440 fire arrivals and 0 o
 | The modem survives noise, radios that bend the tones and sound cards that run fast or slow. Noise alone makes no message | `src/radio/modem.rs` |
 | A thermal and a bridge camera over HTTP reach 112 through the radio. One camera never confirms itself | `tests/field_live.py`, `tests/cameras.rs` |
 | A point in a picture becomes the right place on a hillside, or none if the place would be a guess | `src/camera/place.rs` |
+| An SOS, its receipt and a radiation alert cross two units with RNode radios, then with RUI3 modules. A radio that restarts or is unplugged comes back | `tests/energy_live.py` (stand-ins for the radios) |
+| Parts go off in order, the only way to 112 stays on, and a generator that fails is stopped | `src/power.rs`, `tests/energy_live.py` |
 | LoRa airtime stays within 10% an hour, with a fifth reserved for alerts | `tests/mesh.rs` |
 | A long CAP instruction is never cut inside a sentence | `tests/cap.rs` |
 | One phone that holds connections open, or sends without end, cannot stop the console or other phones | `tests/power_loss.rs` |
@@ -383,7 +425,7 @@ The danger came before the earliest time given in 0 of 440 fire arrivals and 0 o
 | Broken or random messages never stop the program (3,000 random cases each run) | `tests/limits.rs` |
 | A background job that fails starts again. If one hangs, systemd restarts the unit | `src/watch.rs`, `tests/power_loss.rs` |
 
-`cargo test` runs 209 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models, the cameras and the VHF radio were not part of this check.
+`cargo test` runs 225 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models, the cameras, the radios and the energy manager were not part of this check.
 
 ## When something goes wrong
 
@@ -421,6 +463,8 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 | `src/cell5g.rs`, `src/simdb.rs`, `deploy/cell5g/` | The responders' private 5G network |
 | `src/sensors.rs` | Sensor limits, confirmation and suggested alerts |
 | `src/camera/` | Smoke, heat and water in pictures, and where on the map they are |
+| `src/power.rs`, `src/cli/power.rs` | Meters, hours left, switches and the generator |
+| `src/radio/lora.rs`, `src/cli/lora.rs` | The LoRa radios, and the limits of the open bands |
 | `src/radio/`, `src/cli/radio.rs` | The VHF and UHF modem, packets, error repair, sound card and transmit button |
 | `src/region.rs`, `src/wind.rs`, `src/fire.rs`, `src/flood.rs`, `src/forecast.rs` | Map, wind over hills, fire and river models, who is in danger |
 | `src/replay.rs`, `data/` | Seven real disasters and their records |
@@ -435,7 +479,7 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 ## Where hardware connects
 
 - **LTE cell:** implement `CellBroadcast`. Only a `Verified` alert can become a broadcast.
-- **LoRa:** move bytes between the radio and `Node::next_frame` / `Node::on_frame`.
+- **Another LoRa radio:** implement `Module` in `src/cli/lora.rs`, or move bytes between the radio and `Node::next_frame` / `Node::on_frame`.
 - **Real 112 platform:** speak the two calls in `desk::intake`, or run the centre beside it.
 
 ## What code alone cannot settle
@@ -445,6 +489,7 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 - **Phone position.** Phones share it only with pages whose certificate they trust. Get one for a public name, then use `--public-tls` and `--public-url`. Without it the page asks people to describe where they are.
 - **Unit keys.** A unit starts with nobody there, so its own key is a file only its user can read. Production units need a hardware security chip. Until then, revoke the key of any lost unit.
 - **Captured units.** Someone holding a running unit can read reports filed on that unit.
+- **Real LoRa radios, meters and switches.** The tests use stand-ins that speak the same words. Try each device on the bench, and the switches with a lamp, before the field.
 - **Real cameras and VHF radios.** Neither has been connected yet. Sound levels, the delay of the transmit button, range, and the camera's exact direction need work on site: half a degree of error moves a fire 10 km away by 90 m sideways, and much more along the line of sight on flat ground.
 - **Camera passwords.** They stand in the camera list and, while a picture is fetched, in the computer's list of running programs. Give the unit an account that can only view.
 - **Real links.** The failover test uses two virtual cables. Starlink and 5G hardware still need a field test, including the time a dish takes to start.
@@ -452,7 +497,7 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 - **"On air".** The console shows this when the base station has joined the core. That does not prove the transmitter works, so check with a phone.
 - **SIM secrets.** They sit in the core's database on the unit. A captured unit exposes them, so issue new SIMs if one is lost.
 - **Sensors.** The tests use messages made with ChirpStack's own library, not real devices. Limits, placing and false-alarm rates need field trials. After a restart the unit reports an alarm that still stands once more.
-- **Mixed versions.** Update the 112 centre before the units: an older centre refuses sensor reports.
+- **Mixed versions.** Update the 112 centre before the units: an older centre refuses sensor reports. Units before 0.13 refuse an alert about radiation, so send those as `industrial` until all are updated.
 - **Links without a device.** `--probe` alone sets the operating mode, and the operating system chooses the path. Use `--link` to control it.
 - **Wording.** The texts in `src/codes.rs` are samples. Civil Protection must approve the real ones.
 - **Independent review.** The cryptography uses established libraries, but its design here has had no outside audit.

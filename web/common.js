@@ -4,14 +4,14 @@
   var words = {
     el: {
       medical: "Τραυματίας ή ασθενής", trapped: "Εγκλωβισμός", fire: "Φωτιά", water: "Νερό ή τροφή", other: "Άλλη βοήθεια", safe: "Είμαι ασφαλής", hazard: "Συναγερμός αισθητήρων",
-      wildfire: "Δασική πυρκαγιά", earthquake: "Σεισμός", flood: "Πλημμύρα", storm: "Καταιγίδα", industrial: "Βιομηχανικό ατύχημα",
+      wildfire: "Δασική πυρκαγιά", earthquake: "Σεισμός", flood: "Πλημμύρα", storm: "Καταιγίδα", industrial: "Βιομηχανικό ατύχημα", radiation: "Ραδιενέργεια",
       connected: "Συνδεδεμένη", isolated: "Αυτόνομη", low_power: "Χαμηλή ισχύς", relay: "Αναμετάδοση",
       terrestrial: "Οπτική ίνα", cellular: "Κινητό 5G", satellite_broadband: "Starlink", satellite_messaging: "Δορυφορικά μηνύματα", vhf_uhf: "Ασύρματος VHF/UHF", mesh: "Δίκτυο LoRa",
       received: "Στη μονάδα", delivered: "Στο 112", answered: "Απαντήθηκε"
     },
     en: {
       medical: "Injured or ill", trapped: "Trapped", fire: "Fire", water: "Water or food", other: "Other help", safe: "I am safe", hazard: "Sensor alarm",
-      wildfire: "Wildfire", earthquake: "Earthquake", flood: "Flood", storm: "Storm", industrial: "Industrial accident",
+      wildfire: "Wildfire", earthquake: "Earthquake", flood: "Flood", storm: "Storm", industrial: "Industrial accident", radiation: "Radiation",
       connected: "Connected", isolated: "Isolated", low_power: "Low power", relay: "Relay",
       terrestrial: "Fibre", cellular: "5G modem", satellite_broadband: "Starlink", satellite_messaging: "Satellite messaging", vhf_uhf: "VHF/UHF radio", mesh: "LoRa mesh",
       received: "On the unit", delivered: "At 112", answered: "Answered"

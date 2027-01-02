@@ -14,6 +14,7 @@ use crate::{
     keys::{Keyring, Revocation, RevocationError},
     links::{Link, LinkManager, Mode, ModeMachine},
     mesh::{self, Airtime, Frame, MsgId, Radio, Reassembler, Seen},
+    power::Power,
     radio::{ax25, modem},
     sensors::{Detection, Reading, Sensors, Sighting, View},
     since,
@@ -146,6 +147,8 @@ pub struct Node {
     pub battery_manual: bool,
     pub lte_ok: bool,
     /// The responders' 5G cell, if one is fitted.
+    /// The energy manager, if the unit has one.
+    pub power: Option<Power>,
     pub cell5g: Option<Cell5g>,
     pub sensors: Sensors,
     /// Forecasts of fire and flood, if the unit has a map of its region.
@@ -194,6 +197,7 @@ impl Node {
             battery: 100,
             battery_manual: false,
             lte_ok: true,
+            power: None,
             cell5g: None,
             sensors: Sensors::default(),
             forecaster: None,
