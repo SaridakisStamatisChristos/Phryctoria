@@ -146,11 +146,11 @@ What happens then:
 
 | | Smoke reported |
 | --- | --- |
-| 30 fires filmed by the mountain cameras of [HPWREN](https://www.hpwren.ucsd.edu/FIgLib/), California | 29, half of them within 3 pictures of the first visible smoke |
-| The same cameras before the fire, 19 hours in all | 1 false alarm in 30 series |
+| 31 fires filmed by the mountain cameras of [HPWREN](https://www.hpwren.ucsd.edu/FIgLib/), California | 30, half of them within 3 pictures of the first visible smoke |
+| The same cameras before the fire, 19 hours in all | 1 early alarm in 31 series |
 | 61 series that had already fooled an earlier detector: fog, dust, low sun | 7 false alarms |
 
-The 30 fires were run through this program (`examples/camera_check.rs`). The 61 series were counted with the same rule but another runtime, which gave the same picture for 26 of 29 fires and up to 13 pictures' difference for the rest. The one false alarm came a single picture before the smoke was marked.
+The 31 fires were run through this program (`examples/camera_check.rs`). The 61 series were counted with the same rule but another runtime, which gave the same picture for 28 of 31 fires and up to 13 pictures' difference for the rest. The early alarm came a single picture before the smoke was marked. The missed fire has only 13 pictures.
 
 This is **not an independent test**. The network may have been trained on some of these films, and we chose the limit of 0.3 on them. Nothing was tested in Greece, at night or on a real thermal camera: heat and water were tested on invented pictures. Limits need field trials.
 
