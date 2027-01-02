@@ -520,3 +520,52 @@ fn every_reported_fire_reaches_112_whoever_sent_others() {
     assert_eq!(all.len(), 80);
     assert!(all.iter().all(|r| !r.doubtful));
 }
+
+const DOSE: &str = "a840410000000051";
+
+#[test]
+fn radiation_is_reported_and_suggests_staying_inside() {
+    let mut n = unit();
+    let dose = |n: &mut Node, v: f64, t| feed(n, DOSE, json!({ "dose_rate": v }), t);
+    // Rain washes natural radon down, which can double the usual 0.1.
+    for i in 0..20 {
+        assert!(dose(&mut n, 0.22, T + 60 * i).is_none());
+    }
+    assert!(dose(&mut n, 4.0, T + 1300).is_none());
+    assert!(dose(&mut n, 4.1, T + 1360).is_none());
+    let d = dose(&mut n, 4.2, T + 1420).unwrap();
+    assert_eq!(
+        (d.hazard, d.code, d.confirmed),
+        (Hazard::Radiation, 106, false)
+    );
+    assert_eq!(d.line(), "Ραδιενέργεια: Ραδιενέργεια ανατολικά");
+    assert!(
+        phryktoria::codes::lookup(d.code)
+            .unwrap()
+            .en
+            .contains("indoors")
+            || phryktoria::codes::lookup(d.code)
+                .unwrap()
+                .en
+                .contains("inside")
+    );
+    assert!(
+        n.on_air().is_empty(),
+        "the public hears only from two officers"
+    );
+}
+
+#[test]
+fn a_slip_between_micro_and_nano_is_caught() {
+    let good = |unit: &str, watch: f64, warning: f64| {
+        let rule = json!({ "field": "d", "unit": unit, "test": "above", "watch": watch, "warning": warning });
+        let list = json!([{ "id": DOSE, "name": "R", "hazard": "radiation", "at": [39.0, 23.0], "rules": [rule] }]);
+        Sensors::load(&list.to_string()).is_ok()
+    };
+    assert!(good("µSv/h", 0.3, 1.0) && good("μSv/h", 0.3, 1.0) && good("nSv/h", 300.0, 1000.0));
+    assert!(!good("nSv/h", 0.3, 1.0) && !good("µSv/h", 300.0, 1100.0) && !good("", 0.3, 1.0));
+    assert!(
+        !good("cpm", 100.0, 300.0),
+        "counts say nothing without the detector's factor"
+    );
+}

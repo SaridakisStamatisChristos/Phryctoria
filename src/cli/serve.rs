@@ -4,7 +4,7 @@ use super::{
     args::{word, Args},
     cameras,
     keys::{ask, operators, signing_key},
-    radio, warn,
+    lora, power, radio, warn,
     web::{run, Site},
     Res,
 };
@@ -20,6 +20,7 @@ use phryktoria::{
     links::Link,
     node::{Config, Identity, Node},
     now,
+    power::Power,
     region::Region,
     sensors::Sensors,
     store::Store,
@@ -150,6 +151,7 @@ fn run_cell5g(watch: &Watch, node: Arc<Mutex<Node>>, program: PathBuf, url: Stri
             let mut n = lock(&node);
             let mode = n.mode();
             n.cell5g.as_ref().is_some_and(|c| c.should_run(mode))
+                && !n.power.as_ref().is_some_and(Power::stops_cell5g)
         };
         let mut fault = None;
         if set != Some(want) {
@@ -201,10 +203,14 @@ fn load_node(args: &Args, keys: &Path) -> Res<Node> {
     let centre_pub: [u8; 32] = unhex(&fs::read_to_string(keys.join("centre.pub"))?)
         .and_then(|b| b.try_into().ok())
         .ok_or("centre.pub is damaged")?;
+    let lora = lora::Choice::read(args)?;
+    let usual = Config::default();
     let cfg = Config {
         name: args.get("--name").unwrap_or("Unit 1").into(),
         position: args.place()?,
-        ..Config::default()
+        duty_cycle: lora.as_ref().map_or(usual.duty_cycle, |l| l.duty),
+        radio: lora.as_ref().map_or(usual.radio, lora::Choice::modulation),
+        ..usual
     };
     let id = Identity {
         key,
@@ -238,6 +244,9 @@ fn start_upkeep(args: &Args, watch: &Watch, node: &SharedNode) -> Res<()> {
     watch.every("battery", Duration::from_secs(10), move || {
         let level = health::battery(&power);
         let mut n = lock(&n);
+        // The battery monitor knows better than the computer's own battery.
+        let monitor = n.power.as_ref().and_then(|p| p.charge(now()));
+        let level = monitor.map_or(level, |c| Some(c as u8));
         if let Some(b) = level.filter(|_| !n.battery_manual) {
             n.battery = b;
         }
@@ -357,6 +366,14 @@ fn start_uplinks(args: &Args, watch: &Watch, node: &SharedNode) -> Res<()> {
 /// The mesh radio, and the clockwork that repeats alerts.
 fn start_radio(args: &Args, watch: &Watch, node: &SharedNode) -> Res<()> {
     let radio = args.get("--mesh").map(UdpSocket::bind).transpose()?;
+    let lora = lora::Choice::read(args)?;
+    if radio.is_some() && lora.is_some() {
+        return Err("give --mesh or --lora, not both".into());
+    }
+    let fitted = lora.is_some();
+    if let Some(l) = lora {
+        l.start(watch, node)?;
+    }
     let peers: Vec<SocketAddr> = args
         .all("--peer")
         .into_iter()
@@ -383,6 +400,9 @@ fn start_radio(args: &Args, watch: &Watch, node: &SharedNode) -> Res<()> {
         let frames: Vec<Vec<u8>> = {
             let mut n = lock(&n);
             warn("tick", n.tick(now()));
+            if fitted {
+                return; // the radio fetches its frames itself
+            }
             if radio.is_none() {
                 n.clear_radio();
             }
@@ -466,6 +486,7 @@ pub fn serve(args: &Args) -> Res<()> {
         start_upkeep,
         start_sensing,
         cameras::start,
+        power::start,
         start_cell5g,
         start_uplinks,
         start_radio,

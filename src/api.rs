@@ -10,6 +10,7 @@ use crate::{
     links::Link,
     node::Node,
     now,
+    power::Choice,
     sensors::{Reading, Sighting},
     sos::{Need, Report, ReportId, Source},
     store::Accepted,
@@ -269,6 +270,7 @@ pub fn operator(app: App, operators: Operators) -> Router {
         .route("/api/links", post(set_link))
         .route("/api/cell5g", post(set_cell5g))
         .route("/api/health", post(set_health))
+        .route("/api/power", post(set_power))
         .layer(middleware::from_fn_with_state(operators, require_operator));
     Router::new()
         .route("/", get(asset(HTML, include_str!("../web/console.html"))))
@@ -517,6 +519,36 @@ async fn set_cell5g(
         n.store_mut()
             .record(&who.0, &format!("switched responder 5G {what}"), now())?;
         Ok(Json(json!({ "cell5g": n.cell5g })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct PowerChange {
+    /// The name of a part, or none for the generator.
+    part: Option<String>,
+    choice: Choice,
+}
+async fn set_power(
+    State(app): State<App>,
+    Extension(who): Extension<Operator>,
+    Json(c): Json<PowerChange>,
+) -> Api {
+    app.with(move |n| {
+        let p = n.power.as_mut().ok_or(ApiError::NotFound)?;
+        if !p.choose(c.part.as_deref(), c.choice) {
+            return Err(ApiError::NotFound);
+        }
+        let view = p.view(now());
+        let name = c.part.as_deref().unwrap_or("the generator");
+        let what = match c.choice {
+            Choice::Auto => "automatic",
+            Choice::On => "on",
+            Choice::Off => "off",
+        };
+        n.store_mut()
+            .record(&who.0, &format!("set {name} to {what}"), now())?;
+        Ok(Json(json!({ "power": view })))
     })
     .await
 }

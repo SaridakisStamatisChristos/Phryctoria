@@ -44,7 +44,7 @@ pub fn unit(n: &mut Node, operator: &str, now: Time) -> Result<Value> {
     Ok(json!({
         "unit": n.cfg.name, "operator": operator, "position": n.cfg.position, "now": now, "clock_lost": clock_is_lost(now), "mode": mode,
         "battery": n.battery, "battery_manual": n.battery_manual, "lte_ok": n.lte_ok,
-        "links": n.links.states(), "cell5g": n.cell5g, "sensors": sensors, "forecast": forecast,
+        "power": n.power.as_ref().map(|p| p.view(now)), "links": n.links.states(), "cell5g": n.cell5g, "sensors": sensors, "forecast": forecast,
         "training": n.training, "airtime": airtime, "vhf": vhf, "queued": n.store().queued()?,
         "on_air": n.on_air(), "alerts": n.live_alerts(now)?, "keys": keys,
         "reports": n.store().reports(500)?, "totals": totals(n.store())?,
