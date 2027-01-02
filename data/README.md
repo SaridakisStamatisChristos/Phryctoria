@@ -1,6 +1,6 @@
 # Records of seven real disasters
 
-The Apache licence covers the code, not these records. Each keeps the terms of its source, named below. Viewfinder Panoramas heights: © Jonathan de Ferranti.
+The repository's licence covers the code, not these records. Each keeps the terms of its source, named below. Viewfinder Panoramas heights: © Jonathan de Ferranti.
 
 **Two files are missing from the public repository:** `mati-2018/height.asc` and `mati-2018/fuel.asc`. We took them as prepared by the FIREYE project, which grants no licence. Without them `examples/replay` does not run and the test of the 2018 fire is skipped. They can be made again from the sources in the table.
 

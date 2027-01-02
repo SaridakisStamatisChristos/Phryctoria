@@ -385,4 +385,8 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 - **Wording.** The texts in `src/codes.rs` are samples. Civil Protection must approve the real ones.
 - **Independent review.** The cryptography uses established libraries, but its design here has had no outside audit.
 
-Licence: Apache-2.0
+## Licence
+
+Copyright (C) 2027 Saridakis Stamatis Christos. **All rights reserved.** The code is here to be read and evaluated. Any use needs written permission: see [`LICENSE`](LICENSE).
+
+The map and weather records keep their own terms: see [`data/README.md`](data/README.md).
