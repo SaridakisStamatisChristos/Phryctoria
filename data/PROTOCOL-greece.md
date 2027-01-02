@@ -38,3 +38,7 @@ That is 5 places reached and 56 not reached. Times are latest times: the fire ma
 4. The same with wind 30% weaker and 30% stronger, and turned 20° either way.
 
 Five places are few. This test can show that something is wrong, but not that the forecast is good. Firefighting is not modelled, and all four fires were fought from the air until dark.
+
+## Note added after the first run
+
+The Penteli fire did not run the first time: its map, shared with the other two northern fires, ended before Paiania and Rafina, and the program stopped before any forecast. It got a map of its own, made by the same program with the same rule. Rules, wind, places and times are unchanged. The other three ran once, as committed.

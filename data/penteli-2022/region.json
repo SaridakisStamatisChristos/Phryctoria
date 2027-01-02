@@ -1,7 +1,7 @@
 {
  "name": "Πεντέλη, 19 και 20 Ιουλίου 2022",
- "height": "../varympompi-2021/height.asc",
- "fuel": "../varympompi-2021/fuel.asc",
+ "height": "height.asc",
+ "fuel": "fuel.asc",
  "places": [
   {
    "name": "Ντράφι",

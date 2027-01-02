@@ -81,3 +81,18 @@ The rules are in [PROTOCOL-valley.md](PROTOCOL-valley.md).
 ## tubbs-2017-measured and valley-2015-measured
 
 The same fires with hourly station records from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/sites/obhistory.php?station=KELC1&network=CA_DCP): Santa Rosa (RSAC1), Hawkeye (HWKC1) and Atlas Peak (ATLC1) for Tubbs; Konocti (KELC1), Hawkeye and Knoxville (KNXC1) for Valley. Directions come in 16 steps. The stations measure at 6.1 m, so speeds were raised by 15% to 10 m, the usual factor over open ground. The place of Knoxville is right to about a kilometre. These records were read after the tests in the protocols, so they are not independent tests.
+
+## varympompi-2021, penteli-2022, kouvaras-2023, kryoneri-2025: four fires in Attica
+
+The rules are in [PROTOCOL-greece.md](PROTOCOL-greece.md).
+
+| Content | Source |
+| --- | --- |
+| Heights | NASA SRTM, 3", public domain, through [allenai/srtm-global-void-filled](https://huggingface.co/datasets/allenai/srtm-global-void-filled) |
+| Ground cover | Our own rule, in the rules of the test |
+| Settlements | [GeoNames](https://www.geonames.org), CC BY 4.0 |
+| Wind | Athens airport (LGAV), half-hourly reports, from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
+| Varympompi | Start from [a study of the fires of August 2021](https://www.publish.csiro.au/wf/Fulltext/wf22148); Adames from press logs of 3 August 2021 |
+| Penteli | Start from [Iliopoulos et al. 2023](https://doi.org/10.3390/environsciproc2023026189); later times from press logs of 19 and 20 July 2022 |
+| Kouvaras | Start from the press; 12 km in 2 hours from the [Fire Service](https://www.naftemporiki.gr/society/1495063/fotia-ston-koyvara-prosagogi-enos-ypoptoy-kalypse-12-chlm-se-2-ores-i-pyrkagia/) |
+| Kryoneri | Start from the Fire Service; burning houses from [CNN Greece](https://www.cnn.gr/ellada/story/488440/anekselegkti-i-fotia-sti-drosopigi-konta-ston-agio-stefano-megali-kinitopoiisi) |
