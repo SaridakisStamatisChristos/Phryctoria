@@ -161,12 +161,16 @@ pub struct FireTest {
 }
 
 /// Every such fire, by the name of its folder in `data`.
-pub const FIRE_TESTS: [&str; 7] = [
+pub const FIRE_TESTS: [&str; 11] = [
     "varnavas-2024",
     "camp-2018",
     "marshall-2021",
     "tubbs-2017",
     "valley-2015",
+    "varympompi-2021",
+    "penteli-2022",
+    "kouvaras-2023",
+    "kryoneri-2025",
     "tubbs-2017-measured",
     "valley-2015-measured",
 ];
