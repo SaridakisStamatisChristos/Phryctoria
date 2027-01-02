@@ -112,7 +112,7 @@ def hillside(fire):
 
 
 def river(d, level):
-    """Three seconds of film at a pier. The marks are 0 m and 4 m."""
+    """Three seconds of film at a pier, as a stream. The marks are 0 m and 4 m."""
     rng = np.random.default_rng(3)
     wall = np.kron(rng.integers(90, 190, (60, 80)), np.ones((8, 8), int))[:480, :640]
     edge = int(480 * (0.9 - 0.8 * level / 4))
@@ -122,8 +122,8 @@ def river(d, level):
         f[edge:] = np.kron(rng.integers(60, 120, (120, 80)), np.ones((4, 8), int))[:480 - edge, :640]
         film += f.astype(np.uint8).tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "640x480", "-r", "4",
-                    "-i", "-", "-c:v", "mpeg4", "-q:v", "3", f"{d}/new.mp4"], input=film, check=True)
-    os.replace(f"{d}/new.mp4", f"{d}/river.mp4")
+                    "-i", "-", "-c:v", "mpeg2video", "-r", "25", "-q:v", "2", "-f", "mpegts", f"{d}/new.ts"], input=film, check=True)
+    os.replace(f"{d}/new.ts", f"{d}/river.ts")
 
 
 def main():
@@ -178,7 +178,7 @@ def main():
             self.send_response(200)
             self.end_headers()
             try:
-                self.wfile.write(hillside(view["fire"]) if "heat" in self.path else open(f"{d}/river.mp4", "rb").read())
+                self.wfile.write(hillside(view["fire"]) if "heat" in self.path else open(f"{d}/river.ts", "rb").read())
             except OSError:
                 pass
 
@@ -192,7 +192,7 @@ def main():
     json.dump([
         {"id": "ridge", "name": "Κορυφή", "source": "http://user:secret@127.0.0.1:18090/heat.pgm", "at": [39.05, 22.95], "every_s": 5,
          "aim": {"facing": 200, "view": 40, "tilt": -3}, "look_for": {"kind": "heat", "scale": [-273.15, 382.2]}},
-        {"id": "bridge", "name": "Κάμερα γέφυρας", "source": "http://127.0.0.1:18090/river.mp4", "at": [39.049, 22.962], "every_s": 5,
+        {"id": "bridge", "name": "Κάμερα γέφυρας", "source": "http://127.0.0.1:18090/river.ts", "at": [39.049, 22.962], "every_s": 5,
          "look_for": {"kind": "water", "sensor": gauge, "field": "level", "marks": [[0.5, 0.9, 0], [0.5, 0.1, 4]]}},
     ], open(f"{d}/cameras.json", "w"))
     json.dump([{"id": gauge, "name": "Γέφυρα", "hazard": "flood", "at": [39.049, 22.962],
