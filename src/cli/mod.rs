@@ -1,9 +1,11 @@
 //! Command line: keys, signed orders, a field unit and the 112 centre.
 
 mod args;
+mod cameras;
 mod cell5g;
 mod drill;
 mod keys;
+mod radio;
 mod serve;
 mod web;
 
@@ -60,6 +62,14 @@ Run
       --sensors ADDR (127.0.0.1:8082)  Where the LoRaWAN server on this machine posts readings
       --battery-path DIR (/sys/class/power_supply)
       --mesh ADDR --peer ADDR ...      Carry mesh frames over UDP in place of LoRa
+      --cameras FILE                   Cameras that look for smoke, heat or high water
+      --smoke-model FILE               The trained network for smoke, an ONNX file
+      --vhf sound=DEVICE|kiss=HOST:PORT   Mesh frames over a VHF or UHF voice radio: through a
+                                       sound card, or an outside modem such as Direwolf
+      --vhf-call NAME                  The unit's name on the channel, up to 6 letters or digits
+      --vhf-ptt vox|rigctld=HOST:PORT|cm108=DEVICE|program=FILE   What presses the transmit button
+      --vhf-duty PERCENT (25)          Most of each hour the radio may transmit
+      --vhf-open-squelch               The receiver hisses all the time
   phryktoria centre --keys DIR --data DIR --tls-cert FILE --tls-key FILE
       --intake ADDR (0.0.0.0:8443)     --desk ADDR (127.0.0.1:8444)
 

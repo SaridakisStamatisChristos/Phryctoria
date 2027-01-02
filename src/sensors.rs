@@ -6,6 +6,10 @@
 
 use crate::{
     alert::{Hazard, Severity},
+    camera::{
+        place::{apart, bearing, crossing, Fix},
+        Status,
+    },
     since,
     wire::{unhex, Position},
     Time,
@@ -29,6 +33,12 @@ const FASTEST: f64 = 3.0;
 /// Readings that waited longer than this say nothing about the present.
 const STALE: Time = 900;
 const HISTORY: usize = 64;
+/// Stands among the sensors of a detection for a person's report.
+const REPORT: &str = "Αναφορά";
+/// Two directions from one camera this close, in degrees, show one fire.
+const SAME_WAY: f64 = 4.0;
+/// How long a camera stays quiet about a place after an operator closed it.
+const MUTED: Time = 3600;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -234,7 +244,21 @@ pub struct Sighting {
     pub within_m: f64,
 }
 
-/// Sensors, or a person, that point to one event.
+/// Smoke or heat that a camera sees.
+#[derive(Debug, Clone, Serialize)]
+pub struct View {
+    /// The camera's id and name.
+    pub camera: String,
+    pub name: String,
+    pub from: Position,
+    /// Compass direction in degrees.
+    pub bearing: f64,
+    /// Where the line of sight meets the ground, if the map shows it.
+    #[serde(skip)]
+    pub fix: Option<Fix>,
+}
+
+/// Sensors, cameras or a person that point to one event.
 #[derive(Debug, Clone, Serialize)]
 pub struct Detection {
     pub id: u64,
@@ -254,6 +278,14 @@ pub struct Detection {
     /// forecast how this fire really moves.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub track: Vec<Sighting>,
+    /// What cameras see of it. With no `sighting`, only the direction is known, and
+    /// `centre` is where the camera stands.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub views: Vec<View>,
+    /// A person gave the place. A camera never moves it: it sees the smoke, they
+    /// see the fire.
+    #[serde(skip)]
+    reported: bool,
     #[serde(skip)]
     members: Vec<usize>,
     #[serde(skip)]
@@ -280,6 +312,9 @@ pub struct Sensors {
     list: Vec<Station>,
     open: Vec<Detection>,
     next: u64,
+    /// Directions that an operator has closed: camera, direction, and when.
+    muted: Vec<(String, f64, Time)>,
+    pub cameras: Vec<Status>,
     /// Readings from devices that are not on the list.
     pub unknown: u32,
 }
@@ -442,7 +477,8 @@ impl Sensors {
                 && (d.members.contains(&i)
                     || d.members.iter().any(|m| near(&self.list[*m]))
                     || d.sighting
-                        .is_some_and(|s| s.at.distance_m(place) <= reach_m(hazard)))
+                        .is_some_and(|s| s.at.distance_m(place) <= reach_m(hazard))
+                    || d.looks_at(place))
         });
         let at = known.unwrap_or_else(|| {
             self.next += 1;
@@ -459,6 +495,8 @@ impl Sensors {
                 code,
                 sighting: None,
                 track: Vec::new(),
+                views: Vec::new(),
+                reported: false,
                 members: Vec::new(),
                 last: now,
             });
@@ -500,8 +538,12 @@ impl Sensors {
             .iter()
             .filter(|m| self.list[**m].alarmed(now))
             .count();
-        // A person and a sensor confirm each other, like two sensors.
-        let needed = if d.sighting.is_some() { 1 } else { 2 };
+        // A person or a camera and a sensor confirm each other, like two sensors.
+        let needed = if d.sighting.is_some() || !d.views.is_empty() {
+            1
+        } else {
+            2
+        };
         let newly = agreeing >= needed && !d.confirmed;
         if newly {
             (d.confirmed, d.severity) = (true, Severity::Extreme);
@@ -512,6 +554,22 @@ impl Sensors {
     /// Open a detection for a fire that a person reported.
     pub fn report_fire(&mut self, s: Sighting, now: Time) -> Detection {
         self.expire(now);
+        // A camera may have seen it first. Then the two confirm each other.
+        let seen = self.open.iter_mut().find(|d| {
+            let same = |p: Sighting| {
+                let moved = FASTEST * p.seen.abs_diff(s.seen) as f64;
+                p.at.distance_m(s.at) <= moved.min(3_000.0) + p.within_m + s.within_m
+            };
+            !d.views.is_empty() && !d.reported && (d.sighting.is_some_and(same) || d.looks_at(s.at))
+        });
+        if let Some(d) = seen {
+            d.since = d.since.min(s.seen);
+            (d.reported, d.last, d.centre) = (true, now, s.at);
+            (d.confirmed, d.severity) = (true, Severity::Extreme);
+            d.sighting = Some(s);
+            d.sensors.push(REPORT.into());
+            return d.clone();
+        }
         self.next += 1;
         let (radius_m, code) = suggestion(Hazard::Wildfire);
         // Is it an earlier fire that has moved here? The earlier report stays
@@ -532,7 +590,7 @@ impl Sensors {
             id: self.next,
             hazard: Hazard::Wildfire,
             since: s.seen.min(now),
-            sensors: vec!["Αναφορά".into()],
+            sensors: vec![REPORT.into()],
             confirmed: false,
             centre: s.at,
             radius_m,
@@ -540,6 +598,8 @@ impl Sensors {
             code,
             sighting: Some(s),
             track,
+            views: Vec::new(),
+            reported: true,
             members: Vec::new(),
             last: now,
         };
@@ -547,17 +607,112 @@ impl Sensors {
         d
     }
     /// Close a reported fire. False if there is none with this number.
-    pub fn close(&mut self, id: u64) -> bool {
-        let before = self.open.len();
-        self.open.retain(|d| d.id != id || d.sighting.is_none());
-        self.open.len() < before
+    pub fn close(&mut self, id: u64, now: Time) -> bool {
+        let given = |d: &Detection| d.sighting.is_some() || !d.views.is_empty();
+        let Some(i) = self.open.iter().position(|d| d.id == id && given(d)) else {
+            return false;
+        };
+        for v in self.open.remove(i).views {
+            self.muted.push((v.camera, v.bearing, now));
+        }
+        true
+    }
+
+    /// A camera sees smoke or heat, and has seen it for a while. Returns a
+    /// detection when one is new, has just been confirmed, or has found its place.
+    pub fn see(&mut self, v: View, now: Time) -> Option<Detection> {
+        self.expire(now);
+        self.muted.retain(|(.., t)| since(*t, now) < MUTED);
+        let same = |camera: &str, way: f64| camera == v.camera && apart(way, v.bearing) <= SAME_WAY;
+        if self.muted.iter().any(|(c, way, _)| same(c, *way)) {
+            return None;
+        }
+        let list = &self.list;
+        let fits = |d: &Detection| -> bool {
+            if d.hazard != Hazard::Wildfire {
+                return false;
+            }
+            if d.views.iter().any(|o| o.camera == v.camera) {
+                return d.views.iter().any(|o| same(&o.camera, o.bearing));
+            }
+            if let Some(s) = d.sighting {
+                // Either the places agree, or the camera looks that way.
+                return v.fix.map_or(points(&v, s.at, s.within_m), |f| {
+                    f.at.distance_m(s.at) <= f.within_m + s.within_m + 1_000.0
+                });
+            }
+            if let Some(o) = d.views.first() {
+                return crossing((o.from, o.bearing), (v.from, v.bearing)).is_some();
+            }
+            let close = |m: &usize| match v.fix {
+                Some(f) => {
+                    f.at.distance_m(list[*m].place) <= reach_m(Hazard::Wildfire) + f.within_m
+                }
+                None => points(&v, list[*m].place, 500.0),
+            };
+            d.members.iter().any(close)
+        };
+        let known = self.open.iter().position(fits);
+        let at = known.unwrap_or_else(|| {
+            self.next += 1;
+            let (radius_m, code) = suggestion(Hazard::Wildfire);
+            self.open.push(Detection {
+                id: self.next,
+                hazard: Hazard::Wildfire,
+                since: now,
+                sensors: Vec::new(),
+                confirmed: false,
+                centre: v.from,
+                radius_m,
+                severity: Severity::Severe,
+                code,
+                sighting: None,
+                track: Vec::new(),
+                views: Vec::new(),
+                reported: false,
+                members: Vec::new(),
+                last: now,
+            });
+            self.open.len() - 1
+        });
+        let d = &mut self.open[at];
+        d.last = now;
+        if d.views.iter().any(|o| o.camera == v.camera) {
+            return None;
+        }
+        // The best of: this camera on the map, and where two cameras' views cross.
+        let crossed = d
+            .views
+            .iter()
+            .filter_map(|o| crossing((o.from, o.bearing), (v.from, v.bearing)));
+        let better = crossed
+            .chain(v.fix)
+            .min_by(|a, b| a.within_m.total_cmp(&b.within_m))
+            .filter(|f| d.sighting.is_none_or(|s| f.within_m < s.within_m));
+        let placed = d.sighting.is_none() && better.is_some();
+        if let Some(f) = better.filter(|_| !d.reported) {
+            d.centre = f.at;
+            d.sighting = Some(Sighting {
+                at: f.at,
+                seen: d.since,
+                within_m: f.within_m,
+            });
+        }
+        let alone = d.sensors.is_empty();
+        d.sensors.push(v.name.clone());
+        d.views.push(v);
+        let newly = !alone && !d.confirmed;
+        if newly {
+            (d.confirmed, d.severity) = (true, Severity::Extreme);
+        }
+        (known.is_none() || newly || placed).then(|| d.clone())
     }
 
     fn expire(&mut self, now: Time) {
         let list = &self.list;
         self.open.retain(|d| {
             let holds = |m: &usize| list[*m].alarmed(now) || list[*m].cut_off(now);
-            let held = d.sighting.is_some() && d.last + SIGHTED > now;
+            let held = (d.sighting.is_some() || !d.views.is_empty()) && d.last + SIGHTED > now;
             held || d.last + CLOSE > now || d.members.iter().any(holds)
         });
     }
@@ -605,11 +760,26 @@ impl Sensors {
                 "position": s.place, "heard": s.heard, "silent": s.silent(now), "battery": s.battery, "values": values })
         };
         serde_json::json!({ "list": self.list.iter().map(row).collect::<Vec<_>>(), "detections": self.open,
-            "unknown": self.unknown })
+            "cameras": self.cameras, "unknown": self.unknown })
     }
 }
 
+/// A line of sight passes this place, near enough to be seen.
+fn points(v: &View, at: Position, within_m: f64) -> bool {
+    let d = v.from.distance_m(at);
+    let slack = (within_m / d.max(1.0)).atan().to_degrees() + 1.0;
+    d <= 40_000.0 && apart(bearing(v.from, at), v.bearing) <= slack
+}
+
 impl Detection {
+    fn looks_at(&self, place: Position) -> bool {
+        self.sighting.is_none() && self.views.iter().any(|v| points(v, place, 500.0))
+    }
+    /// The place, unless a camera knows only the direction.
+    pub fn place(&self) -> Option<Position> {
+        let nowhere = self.sighting.is_none() && self.members.is_empty();
+        (!nowhere).then_some(self.centre)
+    }
     /// A line for the 112 desk, in Greek, that fits a report's 80 characters.
     pub fn line(&self) -> String {
         let what = match self.hazard {
@@ -620,6 +790,10 @@ impl Detection {
             Hazard::Industrial => "Αέρια",
             Hazard::Other => "Κίνδυνος",
         };
-        format!("{what}: {}", self.sensors.join(", "))
+        let way = match (self.place(), self.views.first()) {
+            (None, Some(v)) => format!(" {:.0}°", v.bearing),
+            _ => String::new(),
+        };
+        format!("{what}{way}: {}", self.sensors.join(", "))
     }
 }

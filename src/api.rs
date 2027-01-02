@@ -150,7 +150,7 @@ pub async fn protect(req: Request, next: Next) -> Response {
     for (k, v) in [
         (
             "content-security-policy",
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         ),
         ("x-content-type-options", "nosniff"),
         ("referrer-policy", "no-referrer"),
@@ -264,6 +264,7 @@ pub fn operator(app: App, operators: Operators) -> Router {
         .route("/api/readings", post(reading))
         .route("/api/fires", post(report_fire))
         .route("/api/fires/{id}/close", post(close_fire))
+        .route("/api/fires/{id}/picture", get(picture))
         .route("/api/reports/{id}/answer", post(answer))
         .route("/api/links", post(set_link))
         .route("/api/cell5g", post(set_cell5g))
@@ -337,7 +338,7 @@ async fn close_fire(
     Path(id): Path<u64>,
 ) -> Api {
     app.with(move |n| {
-        if !n.sensors.close(id) {
+        if !n.sensors.close(id, now()) {
             return Err(ApiError::NotFound);
         }
         n.store_mut()
@@ -345,6 +346,14 @@ async fn close_fire(
         Ok(Json(json!({ "closed": true })))
     })
     .await
+}
+
+/// What a camera saw, so that a person can judge it.
+async fn picture(State(app): State<App>, Path(id): Path<u64>) -> Result<Response, ApiError> {
+    let jpeg = app
+        .with(move |n| n.picture(id).map(<[u8]>::to_vec).ok_or(ApiError::NotFound))
+        .await?;
+    Ok(([(header::CONTENT_TYPE, "image/jpeg")], jpeg).into_response())
 }
 
 async fn reading(State(app): State<App>, Query(q): Query<Event>, Json(body): Json<Value>) -> Api {

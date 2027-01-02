@@ -967,3 +967,18 @@ proptest::proptest! {
         }
     }
 }
+
+#[test]
+fn a_device_sets_its_link_unless_an_operator_has() {
+    use phryktoria::links::{Link, LinkManager};
+    let mut l = LinkManager::default();
+    l.set(Link::VhfUhf, true);
+    assert!(l.is_up(Link::VhfUhf) && !l.is_up(Link::Mesh));
+    assert_eq!(l.best_direct(), None, "it reaches other units, not 112");
+    l.force(Link::VhfUhf, Some(false));
+    l.set(Link::VhfUhf, true);
+    assert!(!l.is_up(Link::VhfUhf));
+    l.force(Link::VhfUhf, None);
+    l.set(Link::VhfUhf, true);
+    assert!(l.is_up(Link::VhfUhf));
+}

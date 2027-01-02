@@ -237,7 +237,8 @@ impl Forecaster {
                     || r.sensors != d.sensors.len()
             });
             let possible = match d.hazard {
-                Hazard::Wildfire => !self.wind.is_empty(),
+                // A camera may know only the direction of a fire.
+                Hazard::Wildfire => !self.wind.is_empty() && d.place().is_some(),
                 Hazard::Flood => self.rain.iter().any(|s| !s.is_empty()),
                 _ => false,
             };

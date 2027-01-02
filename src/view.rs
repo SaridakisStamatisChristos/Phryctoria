@@ -26,11 +26,10 @@ pub fn unit(n: &mut Node, operator: &str, now: Time) -> Result<Value> {
         .map(|(id, k)| json!({ "id": hex(&id), "holder": k.holder, "role": k.role }))
         .collect();
     keys.sort_by_key(ToString::to_string);
-    let sensors = if n.sensors.is_empty() && n.sensors.detections().is_empty() {
-        Value::Null
-    } else {
-        n.sensors.view(now)
-    };
+    let s = &n.sensors;
+    let used = !(s.is_empty() && s.detections().is_empty() && s.cameras.is_empty());
+    let sensors = used.then(|| n.sensors.view(now));
+    let vhf = n.vhf_share(now);
     let forecast = n.forecaster.as_ref().map(|f| {
         let (g, river) = (&f.region().grid, f.region().river.as_ref());
         let course = river.map(|r| {
@@ -46,7 +45,7 @@ pub fn unit(n: &mut Node, operator: &str, now: Time) -> Result<Value> {
         "unit": n.cfg.name, "operator": operator, "position": n.cfg.position, "now": now, "clock_lost": clock_is_lost(now), "mode": mode,
         "battery": n.battery, "battery_manual": n.battery_manual, "lte_ok": n.lte_ok,
         "links": n.links.states(), "cell5g": n.cell5g, "sensors": sensors, "forecast": forecast,
-        "training": n.training, "airtime": airtime, "queued": n.store().queued()?,
+        "training": n.training, "airtime": airtime, "vhf": vhf, "queued": n.store().queued()?,
         "on_air": n.on_air(), "alerts": n.live_alerts(now)?, "keys": keys,
         "reports": n.store().reports(500)?, "totals": totals(n.store())?,
     }))

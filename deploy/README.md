@@ -31,3 +31,17 @@ systemctl enable --now phryktoria-5g-net phryktoria-5g@{nrf,scp,udr,udm,ausf,pcf
 ```
 
 Do not enable `phryktoria-5g@amf` or `phryktoria-5g-radio`. The operator starts them from the console.
+
+## Cameras and a VHF radio
+
+```sh
+apt install ffmpeg alsa-utils
+install -d /etc/systemd/system/phryktoria.service.d
+printf '[Service]\nSupplementaryGroups=audio plugdev video\n' > /etc/systemd/system/phryktoria.service.d/devices.conf
+echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="0d8c", GROUP="plugdev", MODE="0660"' > /etc/udev/rules.d/60-cm108.rules
+chmod 640 /etc/phryktoria/cameras.json; chgrp phryktoria /etc/phryktoria/cameras.json   # it holds passwords
+```
+
+- **Cameras:** write down each one's place, height, compass direction (true north, not magnetic) and tilt. Check the direction against a landmark you can find on the map.
+- **Radio:** find the sound adapter with `arecord -l`. Set the radio's transmit time limit to 30 seconds. Set the sound so that the deviation is about 3 kHz on a 25 kHz channel, or 2.5 kHz on a 12.5 kHz one; ask the radio's technician. Too loud is worse than too quiet.
+- With a receiver whose squelch stays open, add `--vhf-open-squelch`. The unit then waits only for other units' packets and will not hear people talking, so give it a channel of its own.

@@ -2,13 +2,13 @@
 
 Software for a portable unit that carries official 112 alerts and SOS reports when mobile networks fail, and for the 112 side that receives them. Named after the ancient Greek chain of signal fires.
 
-**Status: demonstrator.** The software runs and is tested. It includes no radio driver, no connection to the real 112 platform and no certification for operational use.
+**Status: demonstrator.** The software runs and is tested. It includes no LoRa or LTE radio driver, no connection to the real 112 platform and no certification for operational use.
 
 **[Open the pages](https://saridakisstamatischristos.github.io/Phryctoria/):** a wildfire and flood drill, the tests on real disasters, the SOS page with its console, and the coverage simulator.
 
 ## Try it
 
-You need Rust 1.89 or later and a C compiler.
+You need Rust 1.94 or later and a C compiler.
 
 ```sh
 cargo build --release
@@ -118,6 +118,70 @@ What happens with a reading:
 4. The console suggests an alert: place, radius and instruction. **Nothing goes to the public until people sign it.**
 
 The console also shows sensors that stop answering. Ground sensors here tell the operator that a place has shaken. They are not an earthquake early-warning system, because the radio is too slow for that.
+
+## Cameras
+
+```sh
+phryktoria serve ... --cameras deploy/cameras.example.json --smoke-model smoke.onnx
+```
+
+A unit can look through its own cameras. It needs [ffmpeg](https://ffmpeg.org), which opens nearly every camera (RTSP, HTTP, USB).
+
+| `look_for` | Camera | How |
+| --- | --- | --- |
+| `smoke` | Ordinary, by day | A trained network marks smoke. Three of five pictures must show it in the same place |
+| `heat` | Thermal, with a fixed temperature scale | Pixels above 150 °C, or 35 degrees hotter than their surroundings and above 60 °C. The same three of five |
+| `water` | Ordinary, still, aimed at a wall or pier | Running water moves and the wall does not. Two marks of known height turn the edge into metres, for an entry in the sensor list |
+
+What happens then:
+
+1. The console shows the alarm, the direction and **the picture with the place marked**. 112 gets a P2 report, "check this". The picture stays on the unit.
+2. With a region map, the line of sight is followed to the ground. That gives the place of the fire, and the forecast starts from there. With no map, two cameras that see it give the place. One camera alone gives a direction.
+3. A second camera, a ground sensor or a phone call confirms it, as with any sensor.
+4. "No fire" on the console closes it, and that camera stays quiet about that direction for an hour. For a chimney, set an area to `ignore`.
+
+**The smoke network is a separate file.** We tested with [Pyronear's `yolo11s_sensitive-detector`](https://huggingface.co/pyronear/yolo11s_sensitive-detector) v1.1.0 (`onnx_cpu.tar.gz`), made for French fire services' cameras. Its licence is AGPL-3.0, which has conditions for whoever distributes it or offers it over a network, so settle that before use. Any YOLO export with one class and 1024-pixel input fits.
+
+**Result on real film** ([Pyronear's collection](https://huggingface.co/datasets/pyronear/wildfires2025), test part, one picture a minute):
+
+| | Smoke reported |
+| --- | --- |
+| 30 fires filmed by the mountain cameras of [HPWREN](https://www.hpwren.ucsd.edu/FIgLib/), California | 29, half of them within 3 pictures of the first visible smoke |
+| The same cameras before the fire, 19 hours in all | 1 false alarm in 30 series |
+| 61 series that had already fooled an earlier detector: fog, dust, low sun | 7 false alarms |
+
+The 30 fires were run through this program (`examples/camera_check.rs`). The 61 series were counted with the same rule but another runtime, which gave the same picture for 26 of 29 fires and up to 13 pictures' difference for the rest. The one false alarm came a single picture before the smoke was marked.
+
+This is **not an independent test**. The network may have been trained on some of these films, and we chose the limit of 0.3 on them. Nothing was tested in Greece, at night or on a real thermal camera: heat and water were tested on invented pictures. Limits need field trials.
+
+## VHF and UHF
+
+LoRa reaches the next hill. A VHF or UHF voice radio reaches much farther, and civil protection already has them. The unit sends the same signed and sealed messages over one, at 1200 bit/s:
+
+```sh
+# through a sound adapter and the radio's microphone and speaker sockets
+phryktoria serve ... --vhf sound=plughw:1 --vhf-ptt cm108=/dev/hidraw0 --vhf-call UNIT-1
+# through an outside modem, or a radio that has one
+phryktoria serve ... --vhf kiss=127.0.0.1:8001 --vhf-call UNIT-1
+```
+
+- **Standard packets.** AX.25 frames with FX.25 error repair, in Bell 202 tones. [Direwolf](https://github.com/wb2osz/direwolf) and hardware that follows the same standards can relay them. Each block survives 16 damaged bytes.
+- **Good manners.** The unit waits for a clear channel, draws lots with the others, sends about four to six seconds at a time, and uses at most 25% of each hour. Alerts go first.
+- **The transmit button** is pressed by the sound adapter (`cm108`), by Hamlib (`rigctld`), by a program, or by the radio itself (`vox`). It is released after every error and when the unit stops. Set the radio's own time limit too: nothing in software helps when the computer loses power.
+- **Speed.** An SOS takes about five seconds and an alert about four. This is for short messages, not for pictures or voice.
+- LoRa and VHF work side by side. A message may hop from one to the other.
+
+Our modem against Direwolf 1.7 on the same noisy sound, 100 frames each (`examples/modem_check.rs`):
+
+| Noise against signal | Ours | Direwolf, as installed | Direwolf, best setting |
+| --- | --- | --- | --- |
+| 1.3 | 100 | 97 | 100 |
+| 1.6 | 99 | 55 | 95 |
+| 1.8 | 55 | 6 | 38 |
+
+On Direwolf's own short test frames it is the other way round: 78 against 87 and 95.
+
+**Use a frequency the State assigns.** The messages are encrypted, which amateur bands do not allow.
 
 ## Wildfire and flood forecasts
 
@@ -304,6 +368,10 @@ The danger came before the earliest time given in 0 of 440 fire arrivals and 0 o
 | A ChirpStack message becomes a report at the 112 desk | `tests/power_loss.rs` |
 | Danger to life goes first. Repeat senders rank lower but are kept | `tests/reports.rs` |
 | Alerts and cancellations cross five units with 30% frame loss. Forged messages do not spread | `tests/mesh.rs` |
+| An SOS, its receipt, its answer and an alert cross two real units by sound with hiss, and a third through Direwolf. The transmit button is down only while sending | `tests/field_live.py` |
+| The modem survives noise, radios that bend the tones and sound cards that run fast or slow. Noise alone makes no message | `src/radio/modem.rs` |
+| A thermal and a bridge camera over HTTP reach 112 through the radio. One camera never confirms itself | `tests/field_live.py`, `tests/cameras.rs` |
+| A point in a picture becomes the right place on a hillside, or none if the place would be a guess | `src/camera/place.rs` |
 | LoRa airtime stays within 10% an hour, with a fifth reserved for alerts | `tests/mesh.rs` |
 | A long CAP instruction is never cut inside a sentence | `tests/cap.rs` |
 | One phone that holds connections open, or sends without end, cannot stop the console or other phones | `tests/power_loss.rs` |
@@ -315,7 +383,7 @@ The danger came before the earliest time given in 0 of 440 fire arrivals and 0 o
 | Broken or random messages never stop the program (3,000 random cases each run) | `tests/limits.rs` |
 | A background job that fails starts again. If one hangs, systemd restarts the unit | `src/watch.rs`, `tests/power_loss.rs` |
 
-`cargo test` runs 154 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models were not part of this check.
+`cargo test` runs 209 tests. To see whether they notice mistakes, we planted 873 small errors in the core with [`cargo-mutants`](https://mutants.rs) (alerts, CAP, keys, envelopes, links, mesh, storage, sensors and the unit itself): the tests caught 814. Some of the other 59 change nothing that matters, and some were outside the tests of that run, which left out the forecast. Tests for a few more were added afterwards. The fire, flood and wind models, the cameras and the VHF radio were not part of this check.
 
 ## When something goes wrong
 
@@ -352,6 +420,8 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 | `src/uplink.rs` | One connection to 112 for each link, tied to its network device |
 | `src/cell5g.rs`, `src/simdb.rs`, `deploy/cell5g/` | The responders' private 5G network |
 | `src/sensors.rs` | Sensor limits, confirmation and suggested alerts |
+| `src/camera/` | Smoke, heat and water in pictures, and where on the map they are |
+| `src/radio/`, `src/cli/radio.rs` | The VHF and UHF modem, packets, error repair, sound card and transmit button |
 | `src/region.rs`, `src/wind.rs`, `src/fire.rs`, `src/flood.rs`, `src/forecast.rs` | Map, wind over hills, fire and river models, who is in danger |
 | `src/replay.rs`, `data/` | Seven real disasters and their records |
 | `src/drill/`, `web-drill/` | Invented events, and the same drill in a browser |
@@ -375,6 +445,8 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 - **Phone position.** Phones share it only with pages whose certificate they trust. Get one for a public name, then use `--public-tls` and `--public-url`. Without it the page asks people to describe where they are.
 - **Unit keys.** A unit starts with nobody there, so its own key is a file only its user can read. Production units need a hardware security chip. Until then, revoke the key of any lost unit.
 - **Captured units.** Someone holding a running unit can read reports filed on that unit.
+- **Real cameras and VHF radios.** Neither has been connected yet. Sound levels, the delay of the transmit button, range, and the camera's exact direction need work on site: half a degree of error moves a fire 10 km away by 90 m sideways, and much more along the line of sight on flat ground.
+- **Camera passwords.** They stand in the camera list and, while a picture is fetched, in the computer's list of running programs. Give the unit an account that can only view.
 - **Real links.** The failover test uses two virtual cables. Starlink and 5G hardware still need a field test, including the time a dish takes to start.
 - **Real 5G radio.** The tests carry the 5G signal over a cable as numbers, not through the air. They used srsRAN Project 25.10; repeat them with the OCUDU release you install. It needs a certified radio, filters, a frequency from the State and tests in a shielded room. Some phone models refuse private 5G networks, so choose the responders' phones by test.
 - **"On air".** The console shows this when the base station has joined the core. That does not prove the transmitter works, so check with a phone.
