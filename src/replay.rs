@@ -240,7 +240,7 @@ impl FireTest {
             };
             let d = s.report_fire(fire, now);
             if let Some(before) = last.replace(d.id) {
-                s.close(before);
+                s.close(before, now);
             }
         }
         f.next(s.detections(), &s.evidence(now), now)?.run()

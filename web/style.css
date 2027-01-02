@@ -72,3 +72,4 @@ h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance}
 .risks th{font-weight:400;font-size:14px;text-align:start}.risks td{border-top:1px solid;padding:6px 8px 6px 0;vertical-align:top}.risks small{margin:0;font-size:13px}.risks .hot td{font-weight:750}.risks .hot small{font-weight:400}
 .plot .pl{fill:var(--ink);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 [data-r=mark]{margin-top:8px}[data-do=aim][aria-pressed=true]{background:var(--fire);color:var(--onfire)}.alarm button{margin-top:10px;background:transparent;border-color:currentColor}
+.alarm .seen{display:block;width:100%;max-width:640px;height:auto;margin:10px 0;border-radius:8px}

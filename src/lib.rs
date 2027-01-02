@@ -22,6 +22,7 @@ pub mod alert;
 #[cfg(feature = "server")]
 pub mod api;
 pub mod broadcast;
+pub mod camera;
 pub mod cap;
 pub mod cell5g;
 pub mod centre;
@@ -42,6 +43,7 @@ pub mod keys;
 pub mod links;
 pub mod mesh;
 pub mod node;
+pub mod radio;
 pub mod random;
 pub mod region;
 pub mod replay;

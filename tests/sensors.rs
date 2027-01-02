@@ -420,8 +420,8 @@ fn a_reported_fire_is_followed_as_it_moves_and_closed_by_hand() {
     assert_eq!(third.track.len(), 2, "its whole path");
     assert!(near.id != first.id && far.id != near.id);
 
-    assert!(s.close(first.id));
-    assert!(!s.close(first.id) && !s.close(99));
+    assert!(s.close(first.id, T));
+    assert!(!s.close(first.id, T) && !s.close(99, T));
     assert_eq!(s.detections().len(), 3);
     let open = |s: &mut Sensors, t| s.view(t)["detections"].as_array().unwrap().len();
     assert_eq!(open(&mut s, T + 1000 + 12 * 3600 - 1), 3);
@@ -444,7 +444,7 @@ fn a_person_and_a_sensor_confirm_each_other() {
     // A detection by sensors cannot be closed by hand.
     let mut s = lone("wildfire", "above", 3.0, 8.0, json!({}));
     let d = s.feed(&read(9.0), T).unwrap();
-    assert!(!s.close(d.id));
+    assert!(!s.close(d.id, T));
 }
 
 #[test]

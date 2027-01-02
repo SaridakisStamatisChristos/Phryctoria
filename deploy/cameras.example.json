@@ -1,0 +1,83 @@
+[
+ {
+  "id": "koryfi",
+  "name": "Κάμερα κορυφής",
+  "source": "rtsp://viewer:PASSWORD@192.168.10.21/stream1",
+  "at": [
+   39.0712,
+   22.9405
+  ],
+  "aim": {
+   "facing": 235,
+   "view": 62,
+   "tilt": -4,
+   "mast_m": 12
+  },
+  "every_s": 30,
+  "ignore": [
+   [
+    0.81,
+    0.44,
+    0.84,
+    0.52
+   ]
+  ],
+  "look_for": {
+   "kind": "smoke"
+  }
+ },
+ {
+  "id": "koryfi-thermiki",
+  "name": "Θερμική κορυφής",
+  "source": "http://192.168.10.22/radiometric.png",
+  "at": [
+   39.0712,
+   22.9405
+  ],
+  "aim": {
+   "facing": 235,
+   "view": 45,
+   "tilt": -4,
+   "mast_m": 12
+  },
+  "every_s": 10,
+  "look_for": {
+   "kind": "heat",
+   "scale": [
+    -273.15,
+    382.2
+   ],
+   "hot": 150,
+   "over": 35,
+   "least": 60,
+   "pixels": 2
+  }
+ },
+ {
+  "id": "gefyra",
+  "name": "Κάμερα γέφυρας",
+  "source": "rtsp://viewer:PASSWORD@192.168.10.23/stream1",
+  "at": [
+   39.049,
+   22.962
+  ],
+  "every_s": 60,
+  "look_for": {
+   "kind": "water",
+   "sensor": "a840410000000012",
+   "field": "level",
+   "marks": [
+    [
+     0.42,
+     0.88,
+     0.0
+    ],
+    [
+     0.43,
+     0.21,
+     4.0
+    ]
+   ]
+  }
+ }
+]

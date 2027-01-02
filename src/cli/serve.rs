@@ -2,8 +2,9 @@
 
 use super::{
     args::{word, Args},
+    cameras,
     keys::{ask, operators, signing_key},
-    warn,
+    radio, warn,
     web::{run, Site},
     Res,
 };
@@ -464,13 +465,19 @@ pub fn serve(args: &Args) -> Res<()> {
     for start in [
         start_upkeep,
         start_sensing,
+        cameras::start,
         start_cell5g,
         start_uplinks,
         start_radio,
     ] {
         start(args, &watch, &node)?;
     }
-    run(args, unit_sites(args, &keys, node)?, &watch)
+    let vhf = radio::start(args, &watch, &node)?;
+    let done = run(args, unit_sites(args, &keys, node)?, &watch);
+    if let Some(r) = vhf {
+        r.silence();
+    }
+    done
 }
 
 pub fn centre(args: &Args) -> Res<()> {

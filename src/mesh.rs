@@ -91,7 +91,8 @@ struct Partial {
 /// corrupt or hostile fragment costs a retransmission and nothing more.
 #[derive(Default)]
 pub struct Reassembler {
-    partial: HashMap<MsgId, Partial>,
+    /// LoRa and VHF cut the same message into different numbers of pieces.
+    partial: HashMap<(MsgId, u8), Partial>,
 }
 
 impl Reassembler {
@@ -101,7 +102,8 @@ impl Reassembler {
     pub fn push(&mut self, f: &Frame, now: Time) -> Option<Vec<u8>> {
         self.partial
             .retain(|_, p| since(p.since, now) < Self::TIMEOUT);
-        if !self.partial.contains_key(&f.id) && self.partial.len() >= Self::LIMIT {
+        let key = (f.id, f.total);
+        if !self.partial.contains_key(&key) && self.partial.len() >= Self::LIMIT {
             let oldest = self
                 .partial
                 .iter()
@@ -110,21 +112,17 @@ impl Reassembler {
             self.partial.remove(&oldest);
         }
         let total = usize::from(f.total);
-        let p = self.partial.entry(f.id).or_insert_with(|| Partial {
+        let p = self.partial.entry(key).or_insert_with(|| Partial {
             parts: vec![None; total],
             since: now,
         });
-        if p.parts.len() != total {
-            self.partial.remove(&f.id);
-            return None;
-        }
         *p.parts.get_mut(usize::from(f.index))? = Some(f.body.clone());
         if p.parts.iter().any(Option::is_none) {
             return None;
         }
         let whole: Vec<u8> = self
             .partial
-            .remove(&f.id)?
+            .remove(&key)?
             .parts
             .into_iter()
             .flatten()

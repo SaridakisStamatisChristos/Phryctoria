@@ -1,8 +1,8 @@
 [package]
 name = "phryktoria"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
-rust-version = "1.89"
+rust-version = "1.94"
 description = "Field-unit core for a portable emergency alert and phone beacon"
 license-file = "LICENSE"
 publish = false
@@ -32,6 +32,8 @@ server = [
     "dep:hyper-util",
     "dep:rcgen",
     "dep:rpassword",
+    "dep:rten",
+    "dep:rten-tensor",
     "dep:rustls",
     "dep:socket2",
     "dep:tokio",
@@ -45,6 +47,8 @@ ed25519-dalek = { version = "3", features = ["rand_core"] }
 hkdf = "0.13"
 quick-xml = "0.43"
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"], optional = true }
+rten = { version = "0.28", optional = true }
+rten-tensor = { version = "0.28", optional = true }
 rpassword = { version = "8", optional = true }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
 time = { version = "0.3", features = ["parsing"] }

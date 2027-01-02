@@ -14,7 +14,8 @@ use crate::{
     keys::{Keyring, Revocation, RevocationError},
     links::{Link, LinkManager, Mode, ModeMachine},
     mesh::{self, Airtime, Frame, MsgId, Radio, Reassembler, Seen},
-    sensors::{Detection, Reading, Sensors, Sighting},
+    radio::{ax25, modem},
+    sensors::{Detection, Reading, Sensors, Sighting, View},
     since,
     sos::{Need, Report, ReportId, Source},
     store::{Accepted, Outgoing, Result, Store, StoreError},
@@ -29,6 +30,64 @@ const ALERT: u8 = 1;
 const SOS: u8 = 2;
 const RECEIPT: u8 = 3;
 const REVOKE: u8 = 4;
+
+/// Frames that fit one repaired block of the VHF modem.
+const VHF_MTU: usize = 176;
+
+/// A way for frames to other units: LoRa, or a VHF or UHF voice radio.
+struct Bearer {
+    link: Link,
+    mtu: usize,
+    airtime: Airtime,
+    queue: VecDeque<(Priority, Frame)>,
+}
+impl Bearer {
+    const QUEUE: usize = 512;
+    const BACKLOG: usize = 32;
+
+    fn new(link: Link, mtu: usize, duty_cycle: f64) -> Self {
+        Self {
+            link,
+            mtu,
+            airtime: Airtime::new(duty_cycle),
+            queue: VecDeque::new(),
+        }
+    }
+    fn has_room(&self) -> bool {
+        self.queue.len() <= Self::BACKLOG
+    }
+    fn add(&mut self, class: Priority, f: Frame) {
+        // A slow channel may not have sent the last repetition yet.
+        if self
+            .queue
+            .iter()
+            .any(|(_, q)| q.id == f.id && q.index == f.index)
+        {
+            return;
+        }
+        if self.queue.len() >= Self::QUEUE {
+            // Drop the newest of the lowest class. Reports stay in the outbox.
+            let worst = self.queue.iter().enumerate().map(|(i, q)| (q.0, i)).max();
+            match worst {
+                Some((worst, i)) if worst > class => self.queue.remove(i),
+                _ => return,
+            };
+        }
+        let at = self.queue.iter().position(|q| q.0 > class);
+        self.queue
+            .insert(at.unwrap_or(self.queue.len()), (class, f));
+    }
+    /// The next frame, if its time on the air stays within the hour's limit.
+    fn next(&mut self, ms: impl Fn(&[u8]) -> f64, now: Time) -> Option<(Vec<u8>, f64)> {
+        let (class, bytes) = self.queue.front().map(|(c, f)| (*c, f.encode()))?;
+        let ms = ms(&bytes);
+        if !self.airtime.spend(ms, class, now) {
+            return None;
+        }
+        self.queue.pop_front();
+        Some((bytes, ms))
+    }
+}
 
 pub struct Config {
     pub name: String,
@@ -101,12 +160,14 @@ pub struct Node {
     on_air: Vec<Warning>,
     joiner: Reassembler,
     seen: Seen<MsgId>,
-    airtime: Airtime,
-    radio_queue: VecDeque<(Priority, Frame)>,
+    lora: Bearer,
+    vhf: Option<Bearer>,
     /// Reports filed per sender in the current window.
     senders: HashMap<u64, (Time, u32)>,
     /// Forecast reports filed so far.
     forecasts: u64,
+    /// Pictures of detections, oldest first.
+    pictures: VecDeque<(u64, Vec<u8>)>,
     last_alerts: Time,
     last_revocations: Time,
     last_best: Option<Link>,
@@ -118,15 +179,15 @@ impl Node {
     const SENDER_LIMIT: u32 = 5;
     /// And before more are refused, so that one phone cannot fill the disk.
     const SENDER_MOST: u32 = 60;
-    const RADIO_QUEUE: usize = 512;
-    const RADIO_BACKLOG: usize = 32;
+    /// Pictures kept in memory.
+    const PICTURES: usize = 24;
 
     pub fn new(cfg: Config, store: Store, mut ring: Keyring, id: Identity) -> Result<Self> {
         // Checked when they arrived; a revoked issuer does not bring a key back.
         for (target, _) in store.revocations()? {
             ring.revoke(target);
         }
-        let airtime = Airtime::new(cfg.duty_cycle);
+        let lora = Bearer::new(Link::Mesh, cfg.mtu, cfg.duty_cycle);
         Ok(Self {
             cfg,
             links: LinkManager::default(),
@@ -145,10 +206,11 @@ impl Node {
             on_air: Vec::new(),
             joiner: Reassembler::default(),
             seen: Seen::new(4096),
-            airtime,
-            radio_queue: VecDeque::new(),
+            lora,
+            vhf: None,
             senders: HashMap::new(),
             forecasts: 0,
+            pictures: VecDeque::new(),
             last_alerts: 0,
             last_revocations: 0,
             last_best: None,
@@ -172,7 +234,16 @@ impl Node {
         self.mode.step(self.battery, self.lte_ok, self.links.best())
     }
     pub fn airtime_share(&mut self, now: Time) -> f64 {
-        self.airtime.share_used(now)
+        self.lora.airtime.share_used(now)
+    }
+    /// A VHF or UHF radio is fitted. It may transmit for this share of an hour.
+    pub fn fit_vhf(&mut self, duty_cycle: f64) {
+        self.vhf = Some(Bearer::new(Link::VhfUhf, VHF_MTU, duty_cycle));
+        self.links.set(Link::VhfUhf, true);
+    }
+    /// Share of the hour's limit that the VHF radio has used.
+    pub fn vhf_share(&mut self, now: Time) -> Option<f64> {
+        Some(self.vhf.as_mut()?.airtime.share_used(now))
     }
     /// Warnings currently handed to the cell.
     pub fn on_air(&self) -> &[Warning] {
@@ -192,21 +263,42 @@ impl Node {
             return Ok(None);
         };
         // Each detection is its own sender, so sensors never count as a prankster.
-        self.file_hazard(&d, d.centre, d.line(), u64::MAX - d.id, now)?;
+        self.file_hazard(&d, d.place(), d.line(), u64::MAX - d.id, now)?;
         Ok(Some(d))
     }
     /// A fire that someone reported, by phone or at the unit. It is forecast like
     /// one that sensors found, and goes to 112 like any other report.
     pub fn report_fire(&mut self, s: Sighting, now: Time) -> Result<Detection> {
         let d = self.sensors.report_fire(s, now);
-        self.file_hazard(&d, d.centre, d.line(), u64::MAX - d.id, now)?;
+        self.file_hazard(&d, Some(s.at), d.line(), u64::MAX - d.id, now)?;
         Ok(d)
+    }
+    /// Smoke or heat that a camera has seen for a while. It goes to 112 like any
+    /// other report.
+    pub fn see(&mut self, v: View, now: Time) -> Result<Option<Detection>> {
+        let Some(d) = self.sensors.see(v, now) else {
+            return Ok(None);
+        };
+        self.file_hazard(&d, d.place(), d.line(), u64::MAX - d.id, now)?;
+        Ok(Some(d))
+    }
+    /// Keep what a camera saw, as a JPEG, for the operator of this unit.
+    pub fn keep_picture(&mut self, detection: u64, jpeg: Vec<u8>) {
+        self.pictures.push_back((detection, jpeg));
+        if self.pictures.len() > Self::PICTURES {
+            self.pictures.pop_front();
+        }
+    }
+    /// The latest picture of a detection.
+    pub fn picture(&self, detection: u64) -> Option<&[u8]> {
+        let hit = self.pictures.iter().rev().find(|p| p.0 == detection)?;
+        Some(&hit.1)
     }
 
     fn file_hazard(
         &mut self,
         d: &Detection,
-        at: Position,
+        at: Option<Position>,
         text: String,
         sender: u64,
         now: Time,
@@ -218,7 +310,7 @@ impl Node {
             need: Need::Hazard,
             source: Source::Sensor,
             at: now,
-            position: Some(at),
+            position: at,
             accuracy_m: 0,
             people: u16::try_from(d.sensors.len()).unwrap_or(u16::MAX),
             injured: 0,
@@ -246,7 +338,13 @@ impl Node {
         let fresh = own.keep(f);
         for r in &fresh {
             self.forecasts += 1;
-            self.file_hazard(&d, r.at, r.line(now), u64::MAX / 2 - self.forecasts, now)?;
+            self.file_hazard(
+                &d,
+                Some(r.at),
+                r.line(now),
+                u64::MAX / 2 - self.forecasts,
+                now,
+            )?;
         }
         Ok(fresh)
     }
@@ -408,46 +506,55 @@ impl Node {
     }
     fn transmit(&mut self, msg: &[u8], class: Priority, hops: u8) {
         self.seen.insert(mesh::msg_id(msg));
-        for f in mesh::split(msg, self.cfg.mtu, hops).unwrap_or_default() {
-            self.enqueue(class, f);
+        for b in std::iter::once(&mut self.lora).chain(&mut self.vhf) {
+            // Reports come round again, so they wait for a free channel. An alert
+            // does not wait.
+            if class == Priority::P0 || b.has_room() {
+                for f in mesh::split(msg, b.mtu, hops).unwrap_or_default() {
+                    b.add(class, f);
+                }
+            }
         }
     }
-    fn enqueue(&mut self, class: Priority, f: Frame) {
-        if self.radio_queue.len() >= Self::RADIO_QUEUE {
-            // Drop the newest of the lowest class. Reports stay in the outbox.
-            let lowest = self
-                .radio_queue
-                .iter()
-                .enumerate()
-                .map(|(i, q)| (q.0, i))
-                .max();
-            match lowest {
-                Some((worst, i)) if worst > class => self.radio_queue.remove(i),
-                _ => return,
-            };
-        }
-        let at = self
-            .radio_queue
-            .iter()
-            .position(|q| q.0 > class)
-            .unwrap_or(self.radio_queue.len());
-        self.radio_queue.insert(at, (class, f));
+    /// A radio that works can take another report.
+    fn has_room(&self) -> bool {
+        std::iter::once(&self.lora)
+            .chain(&self.vhf)
+            .any(|b| self.links.is_up(b.link) && b.has_room())
     }
 
     /// Forget queued frames, for a unit with no mesh radio fitted.
     pub fn clear_radio(&mut self) {
-        self.radio_queue.clear();
+        self.lora.queue.clear();
     }
 
-    /// The next frame the radio may send, within the airtime limit.
+    /// The next frame the LoRa radio may send, within the airtime limit.
     pub fn next_frame(&mut self, now: Time) -> Option<Vec<u8>> {
-        let (class, bytes) = self.radio_queue.front().map(|(c, f)| (*c, f.encode()))?;
-        let ms = self.cfg.radio.airtime_ms(bytes.len());
-        if !self.airtime.spend(ms, class, now) {
-            return None;
+        let radio = self.cfg.radio;
+        let next = self.lora.next(|b| radio.airtime_ms(b.len()), now);
+        next.map(|(bytes, _)| bytes)
+    }
+    /// Frames for one transmission of the VHF radio, no longer than about
+    /// `most_ms`, so that others get their turn on the channel.
+    pub fn next_vhf(&mut self, most_ms: f64, now: Time) -> Vec<Vec<u8>> {
+        let up = self.links.is_up(Link::VhfUhf);
+        let Some(b) = &mut self.vhf else {
+            return Vec::new();
+        };
+        if !up {
+            b.queue.clear();
+            return Vec::new();
         }
-        self.radio_queue.pop_front();
-        Some(bytes)
+        let on_air = |f: &[u8]| modem::airtime_ms(&ax25::wrap(ax25::GROUP, f));
+        let (mut out, mut total) = (Vec::new(), 0.0);
+        while total < most_ms {
+            let Some((f, ms)) = b.next(on_air, now) else {
+                break;
+            };
+            out.push(f);
+            total += ms;
+        }
+        out
     }
 
     /// Handle a frame from the radio. Bad frames are ignored.
@@ -563,7 +670,7 @@ impl Node {
             self.store.retry_all(now)?;
         }
         self.last_best = best;
-        while best == Some(Link::Mesh) && self.radio_queue.len() <= Self::RADIO_BACKLOG {
+        while best.is_some_and(|l| !l.is_direct()) && self.has_room() {
             let Some(o) = self.store.next_due(now)? else {
                 break;
             };

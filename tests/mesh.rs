@@ -195,3 +195,141 @@ proptest! {
         prop_assert!(j.pending() <= 64);
     }
 }
+
+// ---- VHF and UHF ----
+
+mod vhf {
+    use super::*;
+    use phryktoria::radio::{
+        ax25::{unwrap, wrap, Call},
+        modem::{airtime_ms, sound, Receiver},
+    };
+
+    const TURN: f64 = 4000.0;
+
+    fn pair() -> [Node; 2] {
+        [0, 1].map(|n| {
+            let mut n = node(n);
+            n.fit_vhf(0.25);
+            n
+        })
+    }
+    /// Carry one turn from `a` to `b` as sound, with hiss on top.
+    fn over_the_air(a: &mut Node, b: &mut Node, t: u64) -> usize {
+        let call = Call::parse("UNIT1").unwrap();
+        let turn: Vec<_> = a.next_vhf(TURN, t).iter().map(|f| wrap(call, f)).collect();
+        if turn.is_empty() {
+            return 0;
+        }
+        let mut x = 0x9E37_79B9_7F4A_7C15u64 ^ t;
+        let noisy: Vec<i16> = sound(&turn, 300)
+            .iter()
+            .map(|s| {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                (i32::from(*s) / 3 + (x % 4000) as i32 - 2000) as i16
+            })
+            .collect();
+        let got = Receiver::default().hear(&noisy);
+        for f in &got {
+            b.on_frame(unwrap(f).unwrap(), t).unwrap();
+        }
+        got.len()
+    }
+
+    #[test]
+    fn a_report_and_its_answer_cross_by_sound() {
+        let ([mut a, mut b], mut c) = (pair(), centre());
+        link(&mut b, Link::SatelliteBroadband, true, T);
+        a.accept_report(report(1, Need::Trapped), 1, T).unwrap();
+        for t in T..T + 30 {
+            a.tick(t).unwrap();
+            over_the_air(&mut a, &mut b, t);
+            upload(&mut b, &mut c, true, t);
+            b.tick(t).unwrap();
+            over_the_air(&mut b, &mut a, t);
+        }
+        assert_eq!(arrived(&c), [1]);
+        let s = a.store().report(ReportId([1; 16])).unwrap().unwrap();
+        assert_eq!(s.state, State::Delivered);
+        b.accept_alert(&national(&alert(7, Kind::New, 0)), T + 30)
+            .unwrap();
+        over_the_air(&mut b, &mut a, T + 30);
+        assert_eq!(a.on_air().len(), 1);
+    }
+
+    #[test]
+    fn a_turn_is_short_and_the_hour_is_shared() {
+        let [mut a, _] = pair();
+        a.accept_alert(&national(&alert(7, Kind::New, 0)), T)
+            .unwrap();
+        for n in 0..40 {
+            a.accept_report(report(n, Need::Trapped), n.into(), T)
+                .unwrap();
+        }
+        let call = Call::parse("UNIT1").unwrap();
+        let (mut total, mut turns) = (0.0, 0);
+        for t in T..T + 3600 {
+            a.tick(t).unwrap();
+            let turn = a.next_vhf(TURN, t);
+            let ms: f64 = turn.iter().map(|f| airtime_ms(&wrap(call, f))).sum();
+            assert!(ms < TURN + 2500.0, "{ms}");
+            total += ms;
+            turns += usize::from(!turn.is_empty());
+        }
+        assert!(turns > 50 && total <= 0.25 * 3_600_000.0, "{total}");
+        assert!(a.vhf_share(T + 3600).unwrap() <= 1.0);
+    }
+
+    #[test]
+    fn alerts_go_first_and_never_wait_for_reports() {
+        let [mut a, mut b] = pair();
+        for n in 0..40 {
+            a.accept_report(report(n, Need::Trapped), n.into(), T)
+                .unwrap();
+        }
+        a.tick(T).unwrap();
+        a.accept_alert(&national(&alert(7, Kind::New, 0)), T)
+            .unwrap();
+        over_the_air(&mut a, &mut b, T);
+        assert_eq!(b.on_air().len(), 1);
+    }
+
+    #[test]
+    fn a_radio_that_is_switched_off_stays_silent() {
+        let [mut a, _] = pair();
+        a.accept_alert(&national(&alert(7, Kind::New, 0)), T)
+            .unwrap();
+        a.links.force(Link::VhfUhf, Some(false));
+        assert!(a.next_vhf(TURN, T).is_empty());
+        a.links.force(Link::VhfUhf, Some(true));
+        assert!(
+            a.next_vhf(TURN, T).is_empty(),
+            "nothing old comes out later"
+        );
+        a.tick(T + 60).unwrap();
+        assert!(
+            !a.next_vhf(TURN, T + 60).is_empty(),
+            "the alert is repeated"
+        );
+    }
+
+    #[test]
+    fn a_message_may_arrive_partly_by_lora_and_partly_by_vhf() {
+        let data: Vec<u8> = (0..900u32).map(|i| (i * 7) as u8).collect();
+        let (a, b) = (split(&data, 200, 3).unwrap(), split(&data, 176, 3).unwrap());
+        assert_ne!(a.len(), b.len());
+        let mut j = Reassembler::default();
+        let mut whole = 0;
+        for i in 0..b.len() {
+            for f in [a.get(i), b.get(i)].into_iter().flatten() {
+                whole += usize::from(j.push(f, T) == Some(data.clone()));
+            }
+        }
+        assert_eq!(
+            whole, 2,
+            "both sets come together, neither spoils the other"
+        );
+    }
+}

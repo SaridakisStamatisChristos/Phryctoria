@@ -14,14 +14,18 @@ pub enum Link {
     /// Starlink or a similar terminal.
     SatelliteBroadband,
     SatelliteMessaging,
+    /// Messages from unit to unit over a voice radio, tens of kilometres.
+    VhfUhf,
+    /// The same over LoRa.
     Mesh,
 }
 impl Link {
-    pub const ALL: [Link; 5] = [
+    pub const ALL: [Link; 6] = [
         Link::Terrestrial,
         Link::Cellular,
         Link::SatelliteBroadband,
         Link::SatelliteMessaging,
+        Link::VhfUhf,
         Link::Mesh,
     ];
     /// Can carry the operators' core traffic.
@@ -33,7 +37,7 @@ impl Link {
     }
     /// Reaches 112 without another unit.
     pub fn is_direct(self) -> bool {
-        self != Link::Mesh
+        !matches!(self, Link::VhfUhf | Link::Mesh)
     }
 }
 
@@ -57,7 +61,7 @@ pub struct LinkState {
 /// three failed probes and trusted again after 15 good seconds, so a flapping
 /// link cannot make the cell appear and disappear.
 #[derive(Debug, Clone)]
-pub struct LinkManager([LinkState; 5]);
+pub struct LinkManager([LinkState; 6]);
 
 impl Default for LinkManager {
     fn default() -> Self {
@@ -105,6 +109,12 @@ impl LinkManager {
             (s.fails, s.good_since) = (0, None);
         }
     }
+    /// A device says for certain whether it works. An operator's choice stands.
+    pub fn set(&mut self, link: Link, up: bool) {
+        if let Some(s) = self.0.iter_mut().find(|s| s.link == link && !s.manual) {
+            s.up = up;
+        }
+    }
     pub fn best(&self) -> Option<Link> {
         self.0.iter().find(|s| s.up).map(|s| s.link)
     }
@@ -112,6 +122,9 @@ impl LinkManager {
     pub fn direct(&self) -> Vec<Link> {
         let up = self.0.iter().filter(|s| s.up && s.link.is_direct());
         up.map(|s| s.link).collect()
+    }
+    pub fn is_up(&self, link: Link) -> bool {
+        self.0.iter().any(|s| s.link == link && s.up)
     }
     /// Record a measured round trip.
     pub fn measured(&mut self, link: Link, rtt: std::time::Duration, now: Time) {

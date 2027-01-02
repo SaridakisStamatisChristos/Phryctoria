@@ -463,7 +463,7 @@ fn a_phone_call_is_enough_for_a_forecast() {
         "{open:?}"
     );
     assert!(w.units.iter().all(|u| u.on_air().is_empty()));
-    assert!(w.units[1].sensors.close(d.id) && !w.units[1].sensors.close(d.id));
+    assert!(w.units[1].sensors.close(d.id, 0) && !w.units[1].sensors.close(d.id, 0));
     assert!(Position::from_degrees(91.0, 0.0).is_none());
 }
 
