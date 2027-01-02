@@ -242,7 +242,7 @@ For each settlement the console and 112 see a chance, the earliest time (one ver
 
 Most fires are first reported by phone, not by a sensor. An operator can mark a fire on the console's map, or start a forecast from an SOS report of a fire. Other programs post `{"lat": 38.04, "lon": 23.95, "minutes_ago": 5}` to `/api/fires` with an operator token.
 
-### Tested on seven real disasters
+### Tested on eleven real disasters
 
 `cargo run --release --example replay` replays the fire of eastern Attica (23 July 2018) and the flood of Mandra (15 November 2017). Each forecast sees only what was known at its time. Two map files of the Attica fire are not in the public repository, so this example needs them made first. [`data/README.md`](data/README.md) lists the sources and every assumption.
 
@@ -494,7 +494,7 @@ A report is encrypted to the centre when it is filed (X25519, HKDF-SHA256, XChaC
 | `src/radio/lora.rs`, `src/cli/lora.rs` | The LoRa radios, and the limits of the open bands |
 | `src/radio/`, `src/cli/radio.rs` | The VHF and UHF modem, packets, error repair, sound card and transmit button |
 | `src/region.rs`, `src/wind.rs`, `src/fire.rs`, `src/flood.rs`, `src/forecast.rs` | Map, wind over hills, fire and river models, who is in danger |
-| `src/replay.rs`, `data/` | Seven real disasters and their records |
+| `src/replay.rs`, `data/` | Eleven real disasters and their records |
 | `src/drill/`, `web-drill/` | Invented events, and the same drill in a browser |
 | `src/centre.rs`, `src/desk.rs` | The 112 side |
 | `src/guard.rs`, `src/watch.rs` | Connection limits, supervision of background jobs |
