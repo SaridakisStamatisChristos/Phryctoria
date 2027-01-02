@@ -140,7 +140,7 @@ What happens then:
 3. A second camera, a ground sensor or a phone call confirms it, as with any sensor.
 4. "No fire" on the console closes it, and that camera stays quiet about that direction for an hour. For a chimney, set an area to `ignore`.
 
-**The smoke network is a separate file.** We tested with [Pyronear's `yolo11s_sensitive-detector`](https://huggingface.co/pyronear/yolo11s_sensitive-detector) v1.1.0 (`onnx_cpu.tar.gz`), made for French fire services' cameras. Its licence is AGPL-3.0, which has conditions for whoever distributes it or offers it over a network, so settle that before use. Any YOLO export with one class and 1024-pixel input fits.
+**The smoke network is a separate file.** We tested with [Pyronear's `yolo11s_sensitive-detector`](https://huggingface.co/pyronear/yolo11s_sensitive-detector) v1.1.0 (`onnx_cpu.tar.gz`), made for French fire services' cameras. Its licence is AGPL-3.0, not ours, and has conditions for whoever distributes it, builds it into a product or offers it over a network. Settle that before use, or train another. Any YOLO export with one class and 1024-pixel input fits.
 
 **Result on real film** ([Pyronear's collection](https://huggingface.co/datasets/pyronear/wildfires2025), test part, one picture a minute):
 
