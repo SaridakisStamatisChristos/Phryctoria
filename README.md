@@ -322,7 +322,34 @@ Version 0.8 had learnt from the path that the fire was going south, and the fire
 | Valley | 3 of 7 / 0 of 12 | 3 of 7 / 0 of 12 |
 | Together | 19 of 28 / 4 of 62 | 21 of 28 / 4 of 62 |
 
-Version 0.7 was computed with 1,500 versions of each fire, to take luck out. Version 0.10 has no independent test: all five fires were known when it was made, and we did not use up another one on a change that shows so little.
+Version 0.7 was computed with 1,500 versions of each fire, to take luck out. All five fires were known when version 0.10 was made, so this table is not an independent test of it. The next one is.
+
+**The independent test of version 0.10 is four Greek fires** it had never seen, with the wind that Athens airport measured: `cargo run --release --example fire_tests penteli-2022` (also `varympompi-2021`, `kouvaras-2023`, `kryoneri-2025`). The [rules](data/PROTOCOL-greece.md) were written and committed first. The model has not changed since 0.10.
+
+| Fire | Forecast made at | Reached within 3 hours | Chance | Really | Needless alarms |
+| --- | --- | --- | --- | --- | --- |
+| Varympompi 2021 | 13:30 | | | | 2 of 7: Adames 59%, Thrakomakedones 33% |
+| | 18:15 | Adames | 30% | 19:00 | 0 of 6 |
+| Penteli 2022 | 17:25 | Drafi | 31% | 20:02 | 3 of 9: Penteli 50%, Gerakas 50%, Pallini 44% |
+| | 02:35 | | | | 0 of 5 |
+| | 03:05 | Pallini | 52% | 05:20 | 0 of 6 |
+| Kouvaras 2023 | 12:35 | First houses of Lagonisi | **19%** | 15:27 or before | 0 of 8 |
+| Kryoneri 2025 | 15:30 | Kryoneri | 85% | 17:04 | 1 of 9: Ekali 38% |
+| | 17:05 | | | | 2 of 6: Ekali 66%, Nea Erythraia 52% |
+
+**4 of 5 found, 8 of 56 needless.** Two of the four are right at the 30% limit, so luck helped. At Penteli the forecast gave more to Penteli and Gerakas, which burnt hours later, than to Drafi, which burnt first. All eight needless alarms are for places within 7 km of the fire, and six of the eight had a chance of 44% or more, so they are not close calls.
+
+| Wind | Found | Needless |
+| --- | --- | --- |
+| As measured | 4 of 5 | 8 of 56 |
+| 30% weaker | 3 of 5 | 8 of 56 |
+| 30% stronger | 4 of 5 | 8 of 56 |
+| Turned 20° anticlockwise | 4 of 5 | 6 of 56 |
+| Turned 20° clockwise | 2 of 5 | 7 of 56 |
+
+The direction matters more than the strength: 20° decides between 4 of 5 and 2 of 5. Kouvaras shows why. The airport had a north wind, reports from the area say north-east, and with the wind turned 20° that way the forecast finds Lagonisi. A wind sensor near the fire is worth more than any setting.
+
+Five places are too few for a percentage. Over all nine fires version 0.10 finds 25 of 33 places, with 12 of 118 needless alarms.
 
 **With the winds that were really measured, Tubbs comes out worse.** Its protocol estimated 15 m/s from gusts. The hourly records of the Santa Rosa station, found later, say 5 to 8 m/s. With three real stations (`tubbs-2017-measured`) the forecast finds 4 of 6, not 5. For Valley (`valley-2015-measured`) it stays at 3 of 7.
 

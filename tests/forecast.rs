@@ -494,7 +494,7 @@ fn the_2024_fire_misses_no_place_that_was_reached() {
     assert!(late < 20 * 60, "{late} s");
 }
 
-/// Four fires in the United States, kept as they came out. On grassland in
+/// Fires the model was never adjusted to, kept as they came out. On grassland in
 /// Colorado nothing is missed. In California embers lit Paradise far ahead of
 /// the front. The first forecast still misses the town; the later ones, which
 /// know the fire's path, warn.
@@ -532,6 +532,16 @@ fn fires_abroad_are_recorded_as_they_came_out() {
     // estimate in its protocol was about twice too strong.
     assert_eq!(score("tubbs-2017-measured").0, 4);
     assert_eq!(score("valley-2015-measured").0, 3);
+    // The independent test of version 0.10, with the wind of Athens airport.
+    // Two of the four places found are right at the limit of 30%.
+    let greek = |name: &str| {
+        let (found, missed, needless) = score(name);
+        (found, missed.len(), needless)
+    };
+    assert_eq!(greek("varympompi-2021"), (1, 0, 2));
+    assert_eq!(greek("penteli-2022"), (2, 0, 3));
+    assert_eq!(greek("kouvaras-2023"), (0, 1, 0));
+    assert_eq!(greek("kryoneri-2025"), (1, 0, 3));
 }
 
 /// One unit hears three stations, and the fire's own surroundings decide which
