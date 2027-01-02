@@ -19,21 +19,24 @@ class Port:
     """A serial port that the program opens by name."""
 
     def __init__(self, path):
+        self.lock = threading.Lock()
         self.fd, self.slave = pty.openpty()
         tty.setraw(self.slave)
         os.symlink(os.ttyname(self.slave), path)
         self.path = path
 
     def write(self, b):
-        try:
-            os.write(self.fd, b)
-        except OSError:
-            pass  # unplugged
+        with self.lock:
+            if self.fd >= 0:
+                os.write(self.fd, b)
 
     def unplug(self):
+        # The system gives a closed number to the next socket, so forget it at once.
+        with self.lock:
+            fd, self.fd = self.fd, -1
         os.unlink(self.path)
         os.close(self.slave)
-        os.close(self.fd)
+        os.close(fd)
 
 
 class Air:
